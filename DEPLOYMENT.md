@@ -4,7 +4,7 @@ This project is prepared for a Render web service using `render.yaml`.
 
 ## Before publishing
 
-- Create a **private** GitHub repository for the project. Do not include `data/sentinel.db` or any real credentials.
+- This Sentinel-X repository is **public**, so anyone can view its source code. Do not commit passwords, access keys, `data/sentinel.db`, or real credentials. Change the repository visibility in GitHub settings first if you want the source to be private.
 - The hosted site is reachable by anyone who has its web address. The API asks for the demo access key configured during setup. Share that key separately with your examiners or teammates.
 - The Software Security Lab sends selected file text to the hosted server for analysis. Do not scan private, confidential, or real credential-bearing code on the public demo.
 - The free hosting filesystem is temporary. Demo incidents, notes, and scan audit summaries may reset after a restart or redeploy. The site is suitable for a demonstration, not production data.

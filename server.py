@@ -53,7 +53,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
-        if path.startswith("/api/") and not self._authorized():
+        if path.startswith("/api/") and path != "/api/health" and not self._authorized():
             return
         if path == "/api/health":
             return self._json(200, {"ok": True, "service": "SENTINEL-X local engine", "database": str(storage.DB_PATH.name)})

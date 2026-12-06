@@ -59,6 +59,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(200, {"ok": True, "service": "SENTINEL-X local engine", "database": str(storage.DB_PATH.name)})
         if path == "/api/state":
             return self._json(200, storage.get_state())
+        if path == "/api/endpoints":
+            return self._json(200, {"reports": storage.list_endpoint_reports()})
         return super().do_GET()
 
     def do_POST(self):
@@ -71,6 +73,10 @@ class Handler(SimpleHTTPRequestHandler):
                 result = software_scan.scan_files(payload.get("files", []))
                 storage.apply_audit_only("Software project scan", f"{result['files_scanned']} files · {result['finding_count']} potential findings")
                 return self._json(200, result)
+            if path == "/api/endpoints/report":
+                payload = self._body(max_size=8192)
+                result = storage.record_endpoint_report(payload)
+                return self._json(201, result)
             if path == "/api/events":
                 payload = self._body()
                 decision = engine.analyze_event(payload)
@@ -121,4 +127,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-

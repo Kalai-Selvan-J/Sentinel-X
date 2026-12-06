@@ -57,6 +57,11 @@ def initialize():
           detail TEXT NOT NULL, created_at TEXT NOT NULL
         );
         CREATE TABLE IF NOT EXISTS meta(key TEXT PRIMARY KEY, value TEXT NOT NULL);
+        CREATE TABLE IF NOT EXISTS endpoint_reports(
+          id INTEGER PRIMARY KEY AUTOINCREMENT, label TEXT NOT NULL,
+          platform TEXT NOT NULL, os_version TEXT NOT NULL,
+          checks_json TEXT NOT NULL, created_at TEXT NOT NULL
+        );
         """)
         count = db.execute("SELECT COUNT(*) FROM incidents").fetchone()[0]
         if count == 0:
@@ -158,6 +163,54 @@ def apply_action(incident_id, action, note=""):
 def apply_audit_only(action, detail):
     with _connect() as db:
         db.execute("INSERT INTO audit(action,detail,created_at) VALUES(?,?,?)", (action, str(detail)[:500], _now()))
+
+
+def record_endpoint_report(payload):
+    """Store only the small, allowlisted summary sent by the opt-in companion."""
+    import re
+    if not isinstance(payload, dict):
+        raise ValueError("Endpoint report must be an object.")
+    label = str(payload.get("label", "")).strip()
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9 _.-]{0,31}", label):
+        raise ValueError("Device label must be 1–32 simple letters, numbers, spaces, dots, underscores, or hyphens.")
+    platform = str(payload.get("platform", ""))
+    if platform != "Windows":
+        raise ValueError("This companion currently supports Windows only.")
+    os_version = str(payload.get("os_version", ""))[:32]
+    raw_checks = payload.get("checks")
+    if not isinstance(raw_checks, dict):
+        raise ValueError("Endpoint report is missing its security checks.")
+    checks = {}
+    for key in ("firewall", "microsoft_defender"):
+        value = raw_checks.get(key)
+        if value not in {"enabled", "disabled", "unknown"}:
+            raise ValueError("Endpoint report contains an unsupported check result.")
+        checks[key] = value
+    now = _now()
+    with _connect() as db:
+        db.execute(
+            "INSERT INTO endpoint_reports(label,platform,os_version,checks_json,created_at) VALUES(?,?,?,?,?)",
+            (label, platform, os_version, _json(checks), now),
+        )
+        db.execute(
+            "INSERT INTO audit(action,detail,created_at) VALUES(?,?,?)",
+            ("Opt-in endpoint check received", f"{label} · Windows firewall and Microsoft Defender status summary", now),
+        )
+    return {"ok": True, "label": label, "created_at": now, "checks": checks}
+
+
+def list_endpoint_reports():
+    with _connect() as db:
+        rows = db.execute(
+            "SELECT id,label,platform,os_version,checks_json,created_at FROM endpoint_reports ORDER BY id DESC LIMIT 50"
+        ).fetchall()
+    return [{
+        "id": row["id"], "label": row["label"], "platform": row["platform"],
+        "os_version": row["os_version"], "checks": json.loads(row["checks_json"]),
+        "created_at": row["created_at"],
+    } for row in rows]
+
+
 def tick_metrics():
     import random
     with _connect() as db:
@@ -175,7 +228,6 @@ def reset_custom():
         db.execute("UPDATE events SET incident_id=NULL WHERE incident_id IN (SELECT id FROM incidents WHERE custom=1)")
         db.execute("INSERT INTO audit(action,detail,created_at) VALUES(?,?,?)", ("Custom incidents reset", "Custom demonstration incidents removed; original sample incidents kept.", _now()))
     return get_state()
-
 
 
 

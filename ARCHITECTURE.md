@@ -18,6 +18,8 @@ Python HTTP service (server.py)
 
 The Software Security Lab is an additional workflow. The browser reads only the folder the presenter selects and sends bounded text content to `POST /api/software-scan` on the local service. `backend/software_scan.py` applies static patterns and returns file locations, explanations, and suggested fixes. It does not write source content to SQLite or execute project files. Only a short scan summary is added to audit history.
 
+The optional Endpoint Checks workflow uses a separate, consent-based Windows companion. The website itself cannot inspect laptop settings. After the user types `YES`, `endpoint_agent.py` reads only Windows Firewall profile status and Microsoft Defender real-time protection status via fixed, read-only PowerShell queries. It sends the selected device label, Windows release, and the two status values over HTTPS to `POST /api/endpoints/report`. `backend/storage.py` validates and stores only those allowlisted fields in SQLite. `GET /api/endpoints` returns up to 50 recent summaries for the dashboard. No files, usernames, computer names, IPs, process lists, or browser data are collected.
+
 - **HTML and CSS** describe and style the pages.
 - **JavaScript** reads the form, calls the service, updates the dashboard, and draws the live chart.
 - **Python** validates sample input, applies transparent rules, and manages the local API.
@@ -37,6 +39,8 @@ A presenter submits six failed sign-ins followed by a successful sign-in. The Py
 - `POST /api/metrics/tick` — advances the simulated activity counter for the live graph.
 - `POST /api/reset-custom` — removes custom demo incidents while preserving the original samples.
 - `POST /api/software-scan` — scans selected text snippets in memory and returns heuristic findings; source content is not retained.
+- `POST /api/endpoints/report` — accepts a small allowlisted security summary from the opt-in Windows companion.
+- `GET /api/endpoints` — returns the latest 50 endpoint summaries.
 
 ## Language choices
 
@@ -44,7 +48,6 @@ We are using Python and JavaScript because they let us build and explain a compl
 
 ## Current limits
 
-All event sources and scenarios are fictional. The local service is for a single-computer demonstration, has no login system, and is not intended for production deployment. The sample thresholds and impact/evidence values are educational examples only.
+Most event sources and scenarios are fictional. The opt-in endpoint report is a narrow real-device snapshot. The hosted demo uses one shared access key rather than individual accounts, so reports must not contain sensitive organizational data. It is not intended for production deployment. The sample thresholds and impact/evidence values are educational examples only.
 
 The repository scanner is also a beginner-scale heuristic prototype. It can miss vulnerabilities and produce false positives. It does not replace dependency audit tools, secret rotation, threat modeling, code review, or authorized security testing.
-

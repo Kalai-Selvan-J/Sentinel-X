@@ -18,7 +18,7 @@ Python HTTP service (server.py)
 
 The Software Security Lab is an additional workflow. The browser reads only the folder the presenter selects and sends bounded text content to `POST /api/software-scan` on the local service. `backend/software_scan.py` applies static patterns and returns file locations, explanations, and suggested fixes. It does not write source content to SQLite or execute project files. Only a short scan summary is added to audit history.
 
-The optional Endpoint Checks workflow uses a separate, consent-based Windows companion. The website itself cannot inspect laptop settings. After the user types `YES`, `endpoint_agent.py` reads only Windows Firewall profile status and Microsoft Defender real-time protection status via fixed, read-only PowerShell queries. It sends the selected device label, Windows release, and the two status values over HTTPS to `POST /api/endpoints/report`. `backend/storage.py` validates and stores only those allowlisted fields in SQLite. `GET /api/endpoints` returns up to 50 recent summaries for the dashboard. No files, usernames, computer names, IPs, process lists, or browser data are collected.
+The optional Endpoint Checks workflow uses a separate, consent-based Windows app. The website itself cannot inspect laptop settings. After the user types `YES`, `endpoint_app.cpp` reads only Windows Firewall profile status and Microsoft Defender real-time protection status via fixed, read-only PowerShell queries. It sends the selected device label, Windows release, and the two status values over HTTPS to `POST /api/endpoints/report`. `backend/storage.py` validates and stores only those allowlisted fields in SQLite. `GET /api/endpoints` returns up to 50 recent summaries for the dashboard. No files, usernames, computer names, IPs, process lists, or browser data are collected.
 
 - **HTML and CSS** describe and style the pages.
 - **JavaScript** reads the form, calls the service, updates the dashboard, and draws the live chart.
@@ -44,7 +44,7 @@ A presenter submits six failed sign-ins followed by a successful sign-in. The Py
 
 ## Language choices
 
-We are using Python and JavaScript because they let us build and explain a complete working prototype quickly. C, C++, and Java are not added just to increase the language count. A later C component would make sense only if we identify and measure a performance bottleneck; a distributed Java or C++ service is outside the current hackathon-sized goal.
+Python validates and stores reports; JavaScript displays them. C++ powers the standalone Windows companion so people can run the check without installing Python. C and Java are not added just to increase the language count.
 
 ## Current limits
 

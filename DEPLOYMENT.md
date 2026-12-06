@@ -8,6 +8,7 @@ This project is prepared for a Render web service using `render.yaml`.
 - The hosted site is reachable by anyone who has its web address. The API asks for the demo access key configured during setup. Share that key separately with your examiners or teammates.
 - The Software Security Lab sends selected file text to the hosted server for analysis. Do not scan private, confidential, or real credential-bearing code on the public demo.
 - The optional Windows companion submits only a chosen label, Windows release, Firewall status, and Microsoft Defender status after the user types `YES`. Anyone with the shared demo key can view submitted reports. Do not use it for sensitive or managed work devices without your organization's approval.
+- The Windows executable is unsigned. Its C++ source is published in this repository so people can review it before running; Windows may show a publisher warning for an unsigned download.
 - The free hosting filesystem is temporary. Demo incidents, notes, and scan audit summaries may reset after a restart or redeploy. The site is suitable for a demonstration, not production data.
 
 ## Deploy

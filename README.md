@@ -25,16 +25,11 @@ The app uses only Python's built-in libraries. It does not need `pip install` or
 
 The scanner checks selected text files in memory on your own laptop. It does not save source contents, execute project code, install packages, or contact external services. It applies explainable pattern checks for possible secrets, risky settings, dependency version drift, CI workflow permissions and action pins, token verification, object authorization review, possible server-side requests, dynamic execution, prompt/tool workflow patterns, and detailed exception output. The scan is a heuristic aid: inspect the code yourself, and do not treat a clean result as proof of security.
 
-## Optional Windows laptop check
+## Optional Windows laptop app
 
-The website cannot inspect a laptop by itself. To submit a small, consent-based real-device report:
+Open **Endpoint checks** on the online dashboard and download the Windows 10/11 (64-bit) ZIP. Extract it and run `SENTINEL-X-Endpoint-Check.exe`. The app explains its data use, asks the laptop owner to type `YES`, asks for a device label and the demo access key, then submits one report over HTTPS. No administrator access or installation is needed.
 
-1. Open **Endpoint checks** in the online dashboard and download both files there: `endpoint_agent.py` and `run_endpoint_check.bat`.
-2. Keep both files together and double-click `run_endpoint_check.bat`.
-3. Read the notice. Type `YES` only if you agree to run the check, enter a device label, then enter the demo access key supplied by the project owner. The key is hidden while typing and is sent over HTTPS.
-4. Return to **Endpoint checks** and refresh the reports.
-
-The companion supports Windows and reads only Windows Firewall profile status and Microsoft Defender real-time protection status. It sends those results, the chosen label, and the Windows release. It does not collect files, user/computer names, IP addresses, browsing history, or running apps, and it does not change settings. It uses built-in Windows PowerShell queries and Python's standard library; no administrator access or package installation is needed. `Unknown` means Windows did not provide a usable result. This is an educational check, not a full audit or production endpoint protection tool. Reports are stored on the online demo and may be visible to other people using the same demo access key; the free service may reset its data after a restart.
+The C++ app reads only Windows Firewall profile status and Microsoft Defender real-time protection status. It sends those two results, the chosen label, and the Windows release. It does not collect files, user/computer names, IP addresses, browsing history, or running apps, and it does not change settings. `Unknown` means Windows did not provide a usable result. This is an educational check, not a full audit or production endpoint protection tool. Reports are stored on the online demo and may be visible to other people using the same demo access key; the free service may reset its data after a restart. The executable is unsigned; its C++ source is public in this repository for review.
 
 ## Safety and scope
 

@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: sentinel-x-demo
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: python server.py
+    healthCheckPath: /api/health
+    envVars:
+      - key: SENTINEL_ACCESS_KEY
+        sync: false
+

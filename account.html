@@ -35,6 +35,23 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 .wallpaper .dust{fill:#ffe0a6;filter:url(#softGlow);opacity:.5}
 @media(max-width:760px){.wallpaper .wash{background:linear-gradient(90deg,#100b09b0,#100b096e),linear-gradient(0deg,#100b09ba,transparent 60%)}.wallpaper svg{width:145%;left:-20%}.wallpaper canvas{opacity:.44}}
 @media(prefers-reduced-motion:reduce){.wallpaper canvas{display:none}}
+
+/* Richer live lighting, reflected light, and silhouette motion */
+.wallpaper .wash{background:linear-gradient(90deg,#100b0970 0%,#100b0924 43%,#100b0962 100%),linear-gradient(0deg,#100b098b,transparent 48%,#100b0928)}
+.wallpaper .sun-rays{transform-box:fill-box;transform-origin:65% 8%;animation:ray-breathe 18s ease-in-out infinite alternate}
+.wallpaper .traveler{transform-box:fill-box;transform-origin:50% 8%;filter:drop-shadow(0 12px 18px #10080488);animation:traveler-sway 7s ease-in-out infinite}
+.wallpaper .ground-shadow{transform-box:fill-box;transform-origin:center;animation:shadow-breathe 7s ease-in-out infinite}
+.wallpaper .reflection{opacity:.46;filter:url(#waterDistort);transform-box:view-box;transform-origin:center;animation:reflection-drift 9s ease-in-out infinite alternate}
+.wallpaper .water{opacity:.92}
+.wallpaper .water-ripple{animation:ripple-slide 8s ease-in-out infinite alternate}
+.wallpaper .ripple-b{animation-delay:-4s;animation-duration:11s;opacity:.65}
+@keyframes ray-breathe{0%{opacity:.76;transform:translateX(-8px) scaleX(.96)}100%{opacity:1;transform:translateX(12px) scaleX(1.04)}}
+@keyframes traveler-sway{0%,100%{transform:translateY(0) rotate(-.35deg)}50%{transform:translateY(-5px) rotate(.35deg)}}
+@keyframes shadow-breathe{0%,100%{opacity:.62;transform:scaleX(1.08)}50%{opacity:.82;transform:scaleX(.92)}}
+@keyframes reflection-drift{0%{transform:translateY(0) skewX(-1deg)}100%{transform:translateY(5px) skewX(1deg)}}
+@keyframes ripple-slide{0%{transform:translateX(-13px);opacity:.45}100%{transform:translateX(18px);opacity:.95}}
+@media(max-width:760px){.wallpaper .wash{background:linear-gradient(90deg,#100b0960,#100b0940),linear-gradient(0deg,#100b09a0,transparent 58%)}.wallpaper svg{width:145%;left:-20%}}
+@media(prefers-reduced-motion:reduce){.wallpaper .sun-rays,.wallpaper .traveler,.wallpaper .ground-shadow,.wallpaper .reflection,.wallpaper .water-ripple{animation:none!important}}
 </style>
 </head>
 <body>
@@ -43,17 +60,21 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 <linearGradient id="ray" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff0ca" stop-opacity=".62"/><stop offset="1" stop-color="#f9b65f" stop-opacity="0"/></linearGradient>
 <linearGradient id="sand" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#c37b42"/><stop offset=".55" stop-color="#704126"/><stop offset="1" stop-color="#2b1a12"/></linearGradient>
 <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4d8a7"/><stop offset=".38" stop-color="#c9874e"/><stop offset="1" stop-color="#52301e"/></linearGradient>
-<filter id="softGlow"><feGaussianBlur stdDeviation="12"/></filter></defs>
+<filter id="softGlow"><feGaussianBlur stdDeviation="12"/></filter><linearGradient id="waterSheen" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f7c884" stop-opacity=".32"/><stop offset=".22" stop-color="#a9673c" stop-opacity=".15"/><stop offset="1" stop-color="#120d0a" stop-opacity=".82"/></linearGradient>
+<linearGradient id="reflectionTint" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#e7b46e" stop-opacity=".05"/><stop offset=".45" stop-color="#f0ca8d" stop-opacity=".5"/><stop offset="1" stop-color="#b87648" stop-opacity=".08"/></linearGradient>
+<clipPath id="waterClip"><rect x="0" y="680" width="1440" height="220"/></clipPath>
+<filter id="waterDistort" x="-20%" y="-10%" width="140%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".008 .07" numOctaves="2" seed="4" result="noise"><animate attributeName="baseFrequency" values=".008 .07;.01 .1;.008 .07" dur="11s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="8" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="softShadow" x="-40%" y="-100%" width="180%" height="300%"><feGaussianBlur stdDeviation="13"/></filter></defs>
 <circle cx="1030" cy="155" r="240" fill="url(#sunGlow)"/>
-<path d="M1000 0 1110 0 925 590 820 640Z" fill="url(#ray)" opacity=".34"/><path d="M1160 0 1210 0 1050 580 980 610Z" fill="url(#ray)" opacity=".28"/><path d="M880 0 925 0 790 545 735 570Z" fill="url(#ray)" opacity=".22"/><path d="M1260 0 1295 0 1150 490 1100 535Z" fill="url(#ray)" opacity=".16"/>
+<g class="sun-rays"><path d="M1000 0 1110 0 925 590 820 640Z" fill="url(#ray)" opacity=".34"/><path d="M1160 0 1210 0 1050 580 980 610Z" fill="url(#ray)" opacity=".28"/><path d="M880 0 925 0 790 545 735 570Z" fill="url(#ray)" opacity=".22"/><path d="M1260 0 1295 0 1150 490 1100 535Z" fill="url(#ray)" opacity=".16"/></g>
 <path d="M0 600Q220 455 460 560T900 540T1440 410V900H0Z" fill="#56321f" opacity=".44"/><path d="M0 680Q250 550 520 650T1000 590T1440 520V900H0Z" fill="url(#sand)" opacity=".75"/><path d="M0 760Q280 620 560 720T1040 670T1440 630V900H0Z" fill="#2b1b13" opacity=".82"/>
 <g opacity=".17" fill="#ffe0a6"><circle class="dust" cx="520" cy="260" r="3"/><circle class="dust" cx="615" cy="400" r="2"/><circle class="dust" cx="1090" cy="380" r="3"/><circle class="dust" cx="1280" cy="310" r="2"/></g>
 <!-- folded-paper traveler -->
-<g transform="translate(775 285)">
+<ellipse class="ground-shadow" cx="775" cy="695" rx="152" ry="20" fill="#100905" opacity=".72" filter="url(#softShadow)"/><g id="traveler" class="traveler" transform="translate(775 285)">
 <path d="M-122 2 5-89 80-39 12-25 139 18 33 6 89 65-3 29-69 63Z" fill="url(#cloth)" stroke="#f1d5a6" stroke-opacity=".48" stroke-width="2"/>
 <path d="M-122 2 5-89 12-25Z" fill="#f5ddb3" opacity=".62"/><path d="M12-25 80-39 139 18 33 6Z" fill="#8f532e" opacity=".72"/><path d="M-3 29 89 65 12 110-69 63Z" fill="#b97842" opacity=".85"/>
 <circle cx="13" cy="102" r="28" fill="#20140e"/><path d="M-16 126Q9 113 39 129L76 270Q24 316-58 275L-30 154Z" fill="url(#cloth)"/><path d="M-31 151Q-79 179-108 239L-82 252-29 206M39 149Q84 178 104 215L82 229 51 205" fill="#b97842" stroke="#f1d5a6" stroke-opacity=".24" stroke-width="3"/><path d="M-53 273-22 277-40 390-67 392ZM26 278 60 270 92 382 64 391Z" fill="#291910"/><path d="M-69 392H-31L-23 402H-80ZM60 391H97L110 402H65Z" fill="#120d09"/>
-</g></svg><div class="wash"></div></div>
+</g><g clip-path="url(#waterClip)" class="water"><rect x="0" y="680" width="1440" height="220" fill="url(#waterSheen)"/><use href="#traveler" class="reflection" transform="matrix(1 0 0 -0.42 0 980)"/><path class="water-ripple ripple-a" d="M630 719q145 12 284 0t210 0M570 758q175 15 350 0t180 0M645 808q128 10 260 0t160 0M710 850q105 8 215 0t130 0" fill="none" stroke="url(#reflectionTint)" stroke-width="4"/><path class="water-ripple ripple-b" d="M680 736q120 -9 245 0t190 0M610 784q155 -12 320 0t175 0M730 832q100 -8 200 0t130 0" fill="none" stroke="#f5d3a1" stroke-opacity=".2" stroke-width="2"/></g></svg><div class="wash"></div></div>
 <header class="top"><a class="brand" href="index.html"><span class="mark">S</span><span>Secure-Scope</span></a><a class="back" href="index.html">← Back to command center</a></header>
 <main class="layout">
 <section class="intro"><div class="eyebrow">Security operations workspace</div><h1>One place to review security signals.</h1><p>Sign in to your Secure-Scope workspace, or create an account to get started.</p><ul class="points"><li><span class="check">✓</span>Review alerts and investigation notes</li><li><span class="check">✓</span>Track security alerts in your operations workspace</li><li><span class="check">✓</span>Keep your team’s work in one workspace</li></ul><span class="demo-chip">ACCOUNT ACCESS</span></section>

@@ -10,13 +10,13 @@
 .brand{font-family:"Century Gothic","Avenir Next",sans-serif;font-size:12px!important;font-weight:700!important;letter-spacing:.15em!important;text-transform:uppercase}.brand .mark{letter-spacing:0}
 :root{--bg:#100b09;--panel:#211610;--line:#60432e;--gold:#ead7ad;--amber:#d4874b}
 body{background:radial-gradient(ellipse at 14% 14%,#a35c2c26,transparent 34%),radial-gradient(ellipse at 86% 78%,#5f382021,transparent 36%),#100b09}
-.top{border-color:#38271e;background:#100b09a8;backdrop-filter:blur(14px)}
+.top{border-color:#38271e;background:#100b09a8;backdrop-filter:blur(8px) saturate(1.15)}
 .layout{gap:clamp(44px,8vw,116px)}
 .intro .eyebrow{letter-spacing:.24em}
 .intro h1{color:#fff4e4;text-shadow:0 5px 30px #d8914c25}
 .points li{transition:transform .18s ease,color .18s ease}.points li:hover{transform:translateX(4px);color:#fff4e4}
 .mark{box-shadow:0 8px 24px #cc814033,inset 0 1px #fff7}
-.card{background:linear-gradient(145deg,#2a1c15ed,#18100cf7);border-color:#765238;box-shadow:0 28px 90px #0008,inset 0 1px #fff09;backdrop-filter:blur(14px)}
+.card{background:linear-gradient(145deg,#2a1c15c8,#18100cb5);border-color:#765238;box-shadow:0 28px 90px #0008,inset 0 1px #fff09;backdrop-filter:blur(14px)}
 .tabs{border-color:#59402d;background:#160f0b}.tabs button[aria-selected=true]{box-shadow:0 5px 18px #ca7b3a3a}
 .field input{background:#150e0b;border-color:#684a32;transition:border-color .18s ease,box-shadow .18s ease}.field input:focus{border-color:#d28b51;box-shadow:0 0 0 4px #d28b511c}
 .submit{box-shadow:0 7px 22px #c9784230}.submit:hover{transform:translateY(-2px);filter:brightness(1.08);box-shadow:0 12px 28px #c9784245}
@@ -29,29 +29,42 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 .top{position:relative;z-index:2;background:linear-gradient(180deg,#100b09dc,#100b0999);backdrop-filter:blur(10px)}
 .layout{position:relative;z-index:2}
 .wallpaper{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;background:radial-gradient(ellipse at 63% 31%,#e9a65b77,transparent 18%),linear-gradient(110deg,#21150f,#3b2518 52%,#17100c)}
-.wallpaper canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.68;mix-blend-mode:screen}
-.wallpaper .wash{position:absolute;inset:0;background:linear-gradient(90deg,#100b09b8 0%,#100b0955 43%,#100b0988 100%),linear-gradient(0deg,#100b09a8,transparent 42%,#100b0955);z-index:1}
-.wallpaper svg{position:absolute;width:100%;height:100%;inset:0;z-index:0}
+.wallpaper::before{content:"";position:absolute;inset:-24%;z-index:0;pointer-events:none;background:radial-gradient(ellipse at 28% 42%,#c7743580 0,transparent 26%),radial-gradient(ellipse at 73% 57%,#ffc97776 0,transparent 21%),radial-gradient(ellipse at 56% 23%,#fff0c244 0,transparent 18%);filter:blur(46px);opacity:.72;animation:atmosphere-drift 19s ease-in-out infinite alternate}.wallpaper::after{content:"";position:absolute;z-index:0;inset:0;pointer-events:none;background:linear-gradient(115deg,transparent 18%,#ffd08b16 42%,transparent 58%);background-size:210% 100%;animation:light-tide 11s linear infinite}.wallpaper canvas{position:absolute;inset:0;width:100%;height:100%;z-index:1;opacity:.82;mix-blend-mode:screen}
+.wallpaper .wash{position:absolute;inset:0;background:linear-gradient(90deg,#100b0970 0%,#100b0924 43%,#100b0962 100%),linear-gradient(0deg,#100b098b,transparent 48%,#100b0928);z-index:3}
+.wallpaper svg{position:absolute;width:100%;height:100%;inset:0;z-index:2}
 .wallpaper .dust{fill:#ffe0a6;filter:url(#softGlow);opacity:.5}
-@media(max-width:760px){.wallpaper .wash{background:linear-gradient(90deg,#100b09b0,#100b096e),linear-gradient(0deg,#100b09ba,transparent 60%)}.wallpaper svg{width:145%;left:-20%}.wallpaper canvas{opacity:.44}}
+@media(max-width:760px){.wallpaper .wash{background:linear-gradient(90deg,#100b09b0,#100b096e),linear-gradient(0deg,#100b09ba,transparent 60%)}.wallpaper svg{width:145%;left:-20%}.wallpaper canvas{opacity:.62}}
 @media(prefers-reduced-motion:reduce){.wallpaper canvas{display:none}}
 
 /* Richer live lighting, reflected light, and silhouette motion */
 .wallpaper .wash{background:linear-gradient(90deg,#100b0970 0%,#100b0924 43%,#100b0962 100%),linear-gradient(0deg,#100b098b,transparent 48%,#100b0928)}
-.wallpaper .sun-rays{transform-box:fill-box;transform-origin:65% 8%;animation:ray-breathe 18s ease-in-out infinite alternate}
-.wallpaper .traveler{filter:drop-shadow(0 12px 18px #10080488);animation:cloth-glow 7s ease-in-out infinite}
+.wallpaper .sun-rays{transform-box:fill-box;transform-origin:65% 8%;animation:ray-sweep 10s ease-in-out infinite alternate}
+.wallpaper .traveler{transform-box:fill-box;transform-origin:center bottom;filter:drop-shadow(0 12px 18px #10080488);animation:traveler-drift 6s ease-in-out infinite}
 .wallpaper .ground-shadow{transform-box:fill-box;transform-origin:center;animation:shadow-breathe 7s ease-in-out infinite}
-.wallpaper .reflection{opacity:.46;filter:url(#waterDistort);animation:reflection-glint 9s ease-in-out infinite alternate}
+.wallpaper .reflection{opacity:.72;filter:url(#waterDistort);animation:reflection-drift 5.5s ease-in-out infinite}
 .wallpaper .water{opacity:.92}
-.wallpaper .water-ripple{animation:ripple-slide 8s ease-in-out infinite alternate}
+.wallpaper .water-ripple{animation:ripple-slide 5s ease-in-out infinite alternate}
 .wallpaper .ripple-b{animation-delay:-4s;animation-duration:11s;opacity:.65}
-@keyframes ray-breathe{0%{opacity:.76;transform:translateX(-8px) scaleX(.96)}100%{opacity:1;transform:translateX(12px) scaleX(1.04)}}
-@keyframes cloth-glow{0%,100%{filter:drop-shadow(0 10px 16px #10080488) brightness(.97)}50%{filter:drop-shadow(0 15px 25px #efb56a55) brightness(1.08)}}
+@keyframes ray-sweep{0%{opacity:.58;translate:-28px 0;scale:.98 .98}50%{opacity:1}100%{opacity:.66;translate:36px 0;scale:1.04 1.02}}
+@keyframes atmosphere-drift{0%{transform:translate3d(-3%,1%,0) scale(.92)}100%{transform:translate3d(4%,-3%,0) scale(1.12)}}
+@keyframes light-tide{0%{background-position:130% 0;opacity:.18}50%{opacity:.7}100%{background-position:-40% 0;opacity:.18}}
+@keyframes traveler-drift{0%,100%{translate:0 0;rotate:-.25deg;filter:drop-shadow(0 10px 16px #10080488) brightness(.96)}50%{translate:0 -10px;rotate:.5deg;filter:drop-shadow(0 18px 28px #edae665e) brightness(1.12)}}
+@keyframes sun-pulse{0%,100%{scale:.94;opacity:.78}50%{scale:1.1;opacity:1}}
+@keyframes dust-float{0%,100%{translate:-8px 9px;opacity:.22;scale:.7}50%{translate:16px -28px;opacity:.92;scale:1.5}}
+@keyframes water-glide{0%,100%{translate:-34px 0;opacity:.25}50%{translate:38px 0;opacity:.72}}
+
 @keyframes shadow-breathe{0%,100%{opacity:.62;transform:scaleX(1.08)}50%{opacity:.82;transform:scaleX(.92)}}
-@keyframes reflection-glint{0%,100%{opacity:.34}50%{opacity:.58}}
-@keyframes ripple-slide{0%{transform:translateX(-13px);opacity:.45}100%{transform:translateX(18px);opacity:.95}}
+@keyframes reflection-drift{0%,100%{opacity:.48;translate:-22px 0;filter:url(#waterDistort) brightness(.88)}50%{opacity:.9;translate:24px 0;filter:url(#waterDistort) brightness(1.25)}}
+.wallpaper .reflection{transform-box:fill-box;transform-origin:center}
+@keyframes ripple-slide{0%{translate:-34px 0;opacity:.28;scale:.96 1}100%{translate:38px 0;opacity:1;scale:1.04 1}}
+.wallpaper .dust{transform-box:fill-box;transform-origin:center;animation:dust-float 8s ease-in-out infinite}
+.wallpaper .dust:nth-child(2){animation-delay:-2s;animation-duration:10s}
+.wallpaper .dust:nth-child(3){animation-delay:-5s;animation-duration:9s}
+.wallpaper .dust:nth-child(4){animation-delay:-3s;animation-duration:12s}
+.wallpaper .sun-orb{transform-box:fill-box;transform-origin:center;animation:sun-pulse 8s ease-in-out infinite}
+.wallpaper .water-glide{fill:url(#reflectionTint);animation:water-glide 6s ease-in-out infinite}
 @media(max-width:760px){.wallpaper .wash{background:linear-gradient(90deg,#100b0960,#100b0940),linear-gradient(0deg,#100b09a0,transparent 58%)}.wallpaper svg{width:145%;left:-20%}}
-@media(prefers-reduced-motion:reduce){.wallpaper .sun-rays,.wallpaper .traveler,.wallpaper .ground-shadow,.wallpaper .reflection,.wallpaper .water-ripple{animation:none!important}}
+@media(prefers-reduced-motion:reduce){.wallpaper::before,.wallpaper::after,.wallpaper .sun-rays,.wallpaper .traveler,.wallpaper .ground-shadow,.wallpaper .reflection,.wallpaper .water-ripple,.wallpaper .dust,.wallpaper .sun-orb,.wallpaper .water-glide{animation:none!important}}
 
 /* Make the reflective pool read clearly through the sign-in glass */
 .wallpaper .water{opacity:1;mix-blend-mode:screen}
@@ -75,7 +88,7 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 <clipPath id="waterClip"><rect x="0" y="590" width="1440" height="310"/></clipPath>
 <filter id="waterDistort" x="-20%" y="-10%" width="140%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".008 .07" numOctaves="2" seed="4" result="noise"><animate attributeName="baseFrequency" values=".008 .07;.01 .1;.008 .07" dur="11s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="8" xChannelSelector="R" yChannelSelector="G"/></filter>
 <filter id="softShadow" x="-40%" y="-100%" width="180%" height="300%"><feGaussianBlur stdDeviation="13"/></filter></defs>
-<circle cx="1030" cy="155" r="240" fill="url(#sunGlow)"/>
+<circle class="sun-orb" cx="1030" cy="155" r="240" fill="url(#sunGlow)"/>
 <g class="sun-rays"><path d="M1000 0 1110 0 925 590 820 640Z" fill="url(#ray)" opacity=".34"/><path d="M1160 0 1210 0 1050 580 980 610Z" fill="url(#ray)" opacity=".28"/><path d="M880 0 925 0 790 545 735 570Z" fill="url(#ray)" opacity=".22"/><path d="M1260 0 1295 0 1150 490 1100 535Z" fill="url(#ray)" opacity=".16"/></g>
 <path d="M0 600Q220 455 460 560T900 540T1440 410V900H0Z" fill="#56321f" opacity=".44"/><path d="M0 680Q250 550 520 650T1000 590T1440 520V900H0Z" fill="url(#sand)" opacity=".75"/><path d="M0 760Q280 620 560 720T1040 670T1440 630V900H0Z" fill="#2b1b13" opacity=".82"/>
 <g opacity=".17" fill="#ffe0a6"><circle class="dust" cx="520" cy="260" r="3"/><circle class="dust" cx="615" cy="400" r="2"/><circle class="dust" cx="1090" cy="380" r="3"/><circle class="dust" cx="1280" cy="310" r="2"/></g>
@@ -84,7 +97,7 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 <path d="M-122 2 5-89 80-39 12-25 139 18 33 6 89 65-3 29-69 63Z" fill="url(#cloth)" stroke="#f1d5a6" stroke-opacity=".48" stroke-width="2"/>
 <path d="M-122 2 5-89 12-25Z" fill="#f5ddb3" opacity=".62"/><path d="M12-25 80-39 139 18 33 6Z" fill="#8f532e" opacity=".72"/><path d="M-3 29 89 65 12 110-69 63Z" fill="#b97842" opacity=".85"/>
 <circle cx="13" cy="102" r="28" fill="#20140e"/><path d="M-16 126Q9 113 39 129L76 270Q24 316-58 275L-30 154Z" fill="url(#cloth)"/><path d="M-31 151Q-79 179-108 239L-82 252-29 206M39 149Q84 178 104 215L82 229 51 205" fill="#b97842" stroke="#f1d5a6" stroke-opacity=".24" stroke-width="3"/><path d="M-53 273-22 277-40 390-67 392ZM26 278 60 270 92 382 64 391Z" fill="#291910"/><path d="M-69 392H-31L-23 402H-80ZM60 391H97L110 402H65Z" fill="#120d09"/>
-</g><g clip-path="url(#waterClip)" class="water"><rect x="0" y="590" width="1440" height="310" fill="url(#waterSheen)"/><use href="#traveler" class="reflection" transform="matrix(1 0 0 -0.42 0 878)"/><path class="water-ripple ripple-a" d="M630 719q145 12 284 0t210 0M570 758q175 15 350 0t180 0M645 808q128 10 260 0t160 0M710 850q105 8 215 0t130 0" fill="none" stroke="url(#reflectionTint)" stroke-width="4"/><path class="water-ripple ripple-b" d="M680 736q120 -9 245 0t190 0M610 784q155 -12 320 0t175 0M730 832q100 -8 200 0t130 0" fill="none" stroke="#f5d3a1" stroke-opacity=".2" stroke-width="2"/></g></svg><div class="wash"></div></div>
+</g><g clip-path="url(#waterClip)" class="water"><rect x="0" y="590" width="1440" height="310" fill="url(#waterSheen)"/><path class="water-glide" d="M-80 616Q240 586 520 612T1100 610T1520 600V662Q1250 640 980 658T400 650T-80 662Z" opacity=".55"/><use href="#traveler" class="reflection" transform="matrix(1 0 0 -0.42 0 878)"/><path class="water-ripple ripple-a" d="M630 719q145 12 284 0t210 0M570 758q175 15 350 0t180 0M645 808q128 10 260 0t160 0M710 850q105 8 215 0t130 0" fill="none" stroke="url(#reflectionTint)" stroke-width="4"/><path class="water-ripple ripple-b" d="M680 736q120 -9 245 0t190 0M610 784q155 -12 320 0t175 0M730 832q100 -8 200 0t130 0" fill="none" stroke="#f5d3a1" stroke-opacity=".2" stroke-width="2"/></g></svg><div class="wash"></div></div>
 <header class="top"><a class="brand" href="index.html"><span class="mark">S</span><span>Secure-Scope</span></a><a class="back" href="index.html">← Back to command center</a></header>
 <main class="layout">
 <section class="intro"><div class="eyebrow">Security operations workspace</div><h1>One place to review security signals.</h1><p>Sign in to your Secure-Scope workspace, or create an account to get started.</p><ul class="points"><li><span class="check">✓</span>Review alerts and investigation notes</li><li><span class="check">✓</span>Track security alerts in your operations workspace</li><li><span class="check">✓</span>Keep your team’s work in one workspace</li></ul><span class="demo-chip">ACCOUNT ACCESS</span></section>
@@ -95,11 +108,11 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 <script>
 (()=>{const canvas=document.getElementById('ambientCanvas');if(!canvas||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const gl=canvas.getContext('webgl',{alpha:true,antialias:false,powerPreference:'high-performance'});if(!gl)return;
 const vertex='attribute vec2 p; varying vec2 uv; void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-const fragment='precision mediump float; varying vec2 uv; uniform float t; uniform vec2 r; float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} void main(){vec2 q=uv; q.x=(q.x-.62)*r.x/r.y; vec2 sun=vec2(0.,.27); vec2 d=q-sun; float dist=length(d); float glow=exp(-dist*3.2); float a=atan(d.x,d.y); float spokes=pow(max(0.,sin(a*12.+t*.08)),14.); float rays=spokes*exp(-dist*1.15); float haze=sin(q.y*5.0+t*.12)*.025+sin(q.x*3.0-t*.09)*.018; float grain=(hash(floor(uv*r*.45)+floor(t*2.))*2.-1.)*.012; float surface=1.-smoothstep(.19,.32,uv.y); float wavePhase=uv.x*88.+sin(uv.y*38.+t*2.1)*2.4+uv.y*74.+t*1.45; float wave=pow(max(0.,sin(wavePhase)),18.)*surface; float reflection=exp(-abs(uv.y-(.235+.018*sin(uv.x*11.+t)))*48.)*surface; vec3 c=vec3(.61,.27,.10)*glow+vec3(.82,.55,.27)*rays*.32+vec3(.18,.09,.045)*max(0.,haze+grain); vec3 water=vec3(.95,.63,.34)*(wave*.34+reflection*.16); gl_FragColor=vec4(c+water,clamp(glow*.24+rays*.16+wave*.22+reflection*.12,0.,.42));}';
+const fragment='precision mediump float; varying vec2 uv; uniform float t; uniform vec2 r; float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} void main(){vec2 q=uv; q.x=(q.x-.62)*r.x/r.y; vec2 sun=vec2(0.,.27); vec2 d=q-sun; float dist=length(d); float glow=exp(-dist*3.2); float a=atan(d.x,d.y); float spokes=pow(max(0.,sin(a*12.+t*.08)),14.); float rays=spokes*exp(-dist*1.15); float haze=sin(q.y*5.0+t*.12)*.025+sin(q.x*3.0-t*.09)*.018; float grain=(hash(floor(uv*r*.45)+floor(t*2.))*2.-1.)*.012; float surface=1.-smoothstep(.19,.32,uv.y); float wavePhase=uv.x*92.+sin(uv.y*34.+t*3.4)*4.8+uv.y*82.+t*3.1; float wave=pow(max(0.,sin(wavePhase)),12.)*surface; float reflection=exp(-abs(uv.y-(.235+.035*sin(uv.x*12.+t*1.8)+.012*sin(uv.x*31.-t*2.1)))*55.)*surface; vec3 c=vec3(.61,.27,.10)*glow+vec3(.82,.55,.27)*rays*.32+vec3(.18,.09,.045)*max(0.,haze+grain); vec3 water=vec3(1.,.69,.39)*(wave*.58+reflection*.3); gl_FragColor=vec4(c+water,clamp(glow*.3+rays*.28+wave*.42+reflection*.22,0.,.68));}';
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return gl.getShaderParameter(s,gl.COMPILE_STATUS)?s:null}
 const vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment);if(!vs||!fs)return;const prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return;gl.useProgram(prog);
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);const timeLoc=gl.getUniformLocation(prog,'t'),resLoc=gl.getUniformLocation(prog,'r');let last=0,frame=0,visible=true;
-function draw(now){frame=requestAnimationFrame(draw);if(!visible||now-last<33)return;last=now;const dpr=Math.min(devicePixelRatio||1,1.25),w=Math.floor(innerWidth*dpr),h=Math.floor(innerHeight*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}gl.uniform1f(timeLoc,now*.00025);gl.uniform2f(resLoc,w,h);gl.drawArrays(gl.TRIANGLES,0,3)}
+function draw(now){frame=requestAnimationFrame(draw);if(!visible||now-last<33)return;last=now;const dpr=Math.min(devicePixelRatio||1,1.25),w=Math.floor(innerWidth*dpr),h=Math.floor(innerHeight*dpr);if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;gl.viewport(0,0,w,h)}gl.uniform1f(timeLoc,now*.00055);gl.uniform2f(resLoc,w,h);gl.drawArrays(gl.TRIANGLES,0,3)}
 document.addEventListener('visibilitychange',()=>{visible=!document.hidden});requestAnimationFrame(draw);
 })();
 </script>

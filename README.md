@@ -1,8 +1,8 @@
-# Secure-Scope prototype
+# SENTINEL-X prototype
 
 ## Accounts
 
-Sign up and sign in at the Secure-Scope account page. Passwords are stored as salted hashes. The prototype has no email verification, password reset, multi-factor sign-in, or per-account workspace separation; users share sample dashboard data. Use a unique password and fictional information only.
+Sign up and sign in at the SENTINEL-X account page. Passwords are stored as salted hashes. The prototype has no email verification, password reset, multi-factor sign-in, or per-account workspace separation; users share sample dashboard data. Use a unique password and fictional information only.
 
 The Render Blueprint uses PostgreSQL for account and session records. The free Render database expires after 30 days.
 
@@ -20,7 +20,7 @@ The app uses only Python's built-in libraries. It does not need `pip install` or
 1. Use Overview to show the connected signal flow and live local activity chart.
 2. Open Scenario Builder in the sidebar.
 3. Choose a sample event, change its values, and select Analyze sample event.
-4. If a rule triggers, Secure-Scope saves an incident locally. Open Alert queue to review the timeline, add a note, mark it benign, escalate it, or resolve it.
+4. If a rule triggers, SENTINEL-X saves an incident locally. Open Alert queue to review the timeline, add a note, mark it benign, escalate it, or resolve it.
 5. Use Detection lab to run the fixed sample scenarios.
 
 ## Software Security Lab
@@ -33,7 +33,7 @@ The scanner checks selected text files in memory on your own laptop. It does not
 
 ## Optional Windows laptop app
 
-Open **Endpoint checks** on the online dashboard and download the Windows 10/11 (64-bit) ZIP. Extract it and run `Secure-Scope-Endpoint-Check.exe`. The app explains its data use, asks the laptop owner to type `YES`, asks for a device label and the demo access key, then submits one report over HTTPS. No administrator access or installation is needed.
+Open **Endpoint checks** on the online dashboard and download the Windows 10/11 (64-bit) ZIP. Extract it and run `SENTINEL-X-Endpoint-Check.exe`. The app explains its data use, asks the laptop owner to type `YES`, asks for a device label and the demo access key, then submits one report over HTTPS. No administrator access or installation is needed.
 
 The C++ app reads only Windows Firewall profile status and Microsoft Defender real-time protection status. It sends those two results, the chosen label, and the Windows release. It does not collect files, user/computer names, IP addresses, browsing history, or running apps, and it does not change settings. `Unknown` means Windows did not provide a usable result. This is an educational check, not a full audit or production endpoint protection tool. Reports are stored on the online demo and may be visible to other people using the same demo access key; the free service may reset its data after a restart. The executable is unsigned; its C++ source is public in this repository for review.
 

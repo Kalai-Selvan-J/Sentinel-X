@@ -1,74 +1,154 @@
-"""Local-only HTTP and JSON API for the SENTINEL-X demo."""
+"""Secure-Scope local and hosted HTTP server with account authentication."""
+from http.cookies import SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import urlparse, unquote
+import hashlib
+import hmac
 import json
 import os
-import hmac
+import re
 import threading
+import time
 import webbrowser
 
-from backend import engine, storage, software_scan
+from backend import engine, storage, auth_store
 
 ROOT = Path(__file__).resolve().parent
-HOST = "0.0.0.0" if os.environ.get("PORT") else "127.0.0.1"
+IS_HOSTED = bool(os.environ.get("PORT"))
+HOST = "0.0.0.0" if IS_HOSTED else "127.0.0.1"
 PORT = int(os.environ.get("PORT", "8765"))
 ACCESS_KEY = os.environ.get("SENTINEL_ACCESS_KEY", "")
+SESSION_COOKIE = "sentinel_session"
+MAX_LOGIN_ATTEMPTS = 8
+LOGIN_WINDOW_SECONDS = 900
+_login_attempts = {}
+_login_lock = threading.Lock()
 
 
 class Handler(SimpleHTTPRequestHandler):
-    server_version = "SentinelLocal/1.0"
+    server_version = "SecureScope/1.1"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def log_message(self, fmt, *args):
+        # Do not log request bodies or account identifiers.
         print("[http] " + fmt % args)
 
-    def _json(self, code, data):
+    def _json(self, code, data, extra_headers=None):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if extra_headers:
+            for name, value in extra_headers.items():
+                self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
 
     def _body(self, max_size=65536):
         length = int(self.headers.get("Content-Length", "0"))
         if length > max_size:
-            raise ValueError("Request is too large for this local demo.")
+            raise ValueError("Request is too large.")
         raw = self.rfile.read(length)
-        return json.loads(raw.decode("utf-8")) if raw else {}
+        payload = json.loads(raw.decode("utf-8")) if raw else {}
+        if not isinstance(payload, dict):
+            raise ValueError("Request must contain a JSON object.")
+        return payload
 
-    def _authorized(self):
-        if not ACCESS_KEY:
+    def _cookie_token(self):
+        cookie = SimpleCookie()
+        try:
+            cookie.load(self.headers.get("Cookie", ""))
+            morsel = cookie.get(SESSION_COOKIE)
+            return morsel.value if morsel else ""
+        except Exception:
+            return ""
+
+    def _current_user(self):
+        return auth_store.find_session(self._cookie_token())
+
+    def _same_origin(self):
+        origin = self.headers.get("Origin", "")
+        host = self.headers.get("Host", "")
+        if not origin or not host:
+            return False
+        parsed = urlparse(origin)
+        return parsed.scheme in {"http", "https"} and hmac.compare_digest(parsed.netloc.lower(), host.lower())
+
+    def _authorized(self, allow_endpoint_key=False):
+        if allow_endpoint_key and ACCESS_KEY:
+            supplied = self.headers.get("Authorization", "")
+            if hmac.compare_digest(supplied, "Bearer " + ACCESS_KEY):
+                return True
+        if self._current_user():
             return True
-        supplied = self.headers.get("Authorization", "")
-        expected = "Bearer " + ACCESS_KEY
-        if hmac.compare_digest(supplied, expected):
+        self._json(401, {"error": "Sign in to continue.", "auth_required": True})
+        return False
+
+    def _cookie_header(self, token, expires=None):
+        secure = IS_HOSTED or self.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower() == "https"
+        parts = [f"{SESSION_COOKIE}={token}", "Path=/", "HttpOnly", "SameSite=Strict"]
+        if expires is None:
+            parts.append("Max-Age=0")
+        else:
+            max_age = max(0, int(expires.timestamp() - time.time()))
+            parts.append(f"Max-Age={max_age}")
+        if secure:
+            parts.append("Secure")
+        return "; ".join(parts)
+
+    def _redirect_to_account(self):
+        self.send_response(303)
+        self.send_header("Location", "/account.html")
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
+    def _auth_request_allowed(self):
+        if self._same_origin():
             return True
-        self._json(401, {"error": "Enter the SENTINEL-X demo access key to continue."})
+        self._json(403, {"error": "This account request came from an unexpected website."})
         return False
 
     def do_GET(self):
         path = urlparse(self.path).path
-        if path.startswith("/api/") and path != "/api/health" and not self._authorized():
-            return
         if path == "/api/health":
-            return self._json(200, {"ok": True, "service": "SENTINEL-X local engine", "database": str(storage.DB_PATH.name)})
+            return self._json(200, {"ok": True, "service": "Secure-Scope", "accounts": "enabled"})
+        if path == "/api/auth/session":
+            user = self._current_user()
+            return self._json(200, {"authenticated": bool(user), "user": user})
+        if path in {"/", "/index.html", "/software-lab.html"} and not self._current_user():
+            return self._redirect_to_account()
+        if path.startswith("/api/") and not self._authorized():
+            return
         if path == "/api/state":
             return self._json(200, storage.get_state())
         if path == "/api/endpoints":
             return self._json(200, {"reports": storage.list_endpoint_reports()})
+        # Serve only the intended web pages. Never expose Python source, databases,
+        # configuration, or project notes through SimpleHTTPRequestHandler.
+        if path not in {"/", "/index.html", "/account.html", "/software-lab.html"}:
+            self.send_error(404, "Not found")
+            return
         return super().do_GET()
 
     def do_POST(self):
         path = urlparse(self.path).path
-        if path.startswith("/api/") and not self._authorized():
+        if path in {"/api/auth/register", "/api/auth/login", "/api/auth/logout"}:
+            if not self._auth_request_allowed():
+                return
+            return self._handle_auth(path)
+        if path.startswith("/api/") and not self._authorized(allow_endpoint_key=path == "/api/endpoints/report"):
             return
+        if not self._same_origin() and not (path == "/api/endpoints/report" and ACCESS_KEY and
+                hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + ACCESS_KEY)):
+            return self._json(403, {"error": "This request came from an unexpected website."})
         try:
             if path == "/api/software-scan":
+                from backend import software_scan
                 payload = self._body(max_size=2_500_000)
                 result = software_scan.scan_files(payload.get("files", []))
                 storage.apply_audit_only("Software project scan", f"{result['files_scanned']} files · {result['finding_count']} potential findings")
@@ -102,28 +182,74 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(400, {"error": str(exc)})
         except Exception as exc:
             print(f"[error] {type(exc).__name__}: {exc}")
-            return self._json(500, {"error": "The local service could not complete that action."})
+            return self._json(500, {"error": "Secure-Scope could not complete that action."})
+
+    def _handle_auth(self, path):
+        try:
+            payload = self._body(max_size=8192)
+            if path == "/api/auth/logout":
+                auth_store.delete_session(self._cookie_token())
+                return self._json(200, {"ok": True}, {"Set-Cookie": self._cookie_header("")})
+            email = auth_store.normalize_email(payload.get("email", ""))
+            if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 254:
+                return self._json(400, {"error": "Enter a valid email address."})
+            if path == "/api/auth/register":
+                name = str(payload.get("name", "")).strip()
+                password = payload.get("password", "")
+                if not isinstance(password, str) or len(password) < 12 or len(password.encode("utf-8")) > 512:
+                    return self._json(400, {"error": "Use a password with at least 12 characters."})
+                if not name or len(name) > 80:
+                    return self._json(400, {"error": "Enter your name (up to 80 characters)."})
+                user = auth_store.create_user(name, email, password)
+            else:
+                password = payload.get("password", "")
+                if not isinstance(password, str) or len(password.encode("utf-8")) > 512:
+                    return self._json(400, {"error": "Email or password is incorrect."})
+                now = time.monotonic()
+                with _login_lock:
+                    attempts = [stamp for stamp in _login_attempts.get(email, []) if now - stamp < LOGIN_WINDOW_SECONDS]
+                    if len(attempts) >= MAX_LOGIN_ATTEMPTS:
+                        _login_attempts[email] = attempts
+                        return self._json(429, {"error": "Too many sign-in attempts. Wait 15 minutes, then try again."})
+                    attempts.append(now)
+                    _login_attempts[email] = attempts
+                user = auth_store.verify_user(email, password)
+                if not user:
+                    return self._json(401, {"error": "Email or password is incorrect."})
+                with _login_lock:
+                    _login_attempts.pop(email, None)
+            token, expires = auth_store.create_session(user["id"])
+            return self._json(200 if path.endswith("login") else 201,
+                              {"ok": True, "user": {"name": user["name"], "email": user["email"]}},
+                              {"Set-Cookie": self._cookie_header(token, expires)})
+        except ValueError as exc:
+            return self._json(409, {"error": str(exc)})
+        except Exception as exc:
+            print(f"[auth error] {type(exc).__name__}: {exc}")
+            return self._json(500, {"error": "Account service is unavailable. Try again shortly."})
 
 
 def main():
     storage.initialize()
-    url = f"http://127.0.0.1:{PORT}/index.html"
+    auth_store.initialize()
+    url = f"http://127.0.0.1:{PORT}/account.html"
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print("=" * 58)
-    print("SENTINEL-X local engine is ready")
-    print(f"Dashboard: {url}")
-    print(f"SQLite data: {storage.DB_PATH}")
-    print("Local access only. Press Ctrl+C to stop the service.")
+    print("Secure-Scope account service is ready")
+    print(f"Website: {url if not IS_HOSTED else 'hosted URL'}")
+    print("Account records use PostgreSQL when DATABASE_URL is configured; otherwise local SQLite.")
+    print("Local access only. Press Ctrl+C to stop the service." if not IS_HOSTED else "Hosted mode enabled.")
     print("=" * 58)
-    if not os.environ.get("PORT"):
+    if not IS_HOSTED:
         threading.Timer(0.8, lambda: webbrowser.open(url)).start()
     try:
         server.serve_forever()
     except KeyboardInterrupt:
-        print("\nStopping SENTINEL-X local engine...")
+        print("\nStopping Secure-Scope local engine...")
     finally:
         server.server_close()
 
 
 if __name__ == "__main__":
     main()
+

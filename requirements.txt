@@ -1,2 +1,1 @@
-# Uses only Python standard library; no pip installs required.
-
+psycopg[binary]>=3.2,<4

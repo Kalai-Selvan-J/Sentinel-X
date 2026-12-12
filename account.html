@@ -39,16 +39,16 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 /* Richer live lighting, reflected light, and silhouette motion */
 .wallpaper .wash{background:linear-gradient(90deg,#100b0970 0%,#100b0924 43%,#100b0962 100%),linear-gradient(0deg,#100b098b,transparent 48%,#100b0928)}
 .wallpaper .sun-rays{transform-box:fill-box;transform-origin:65% 8%;animation:ray-breathe 18s ease-in-out infinite alternate}
-.wallpaper .traveler{transform-box:fill-box;transform-origin:50% 8%;filter:drop-shadow(0 12px 18px #10080488);animation:traveler-sway 7s ease-in-out infinite}
+.wallpaper .traveler{filter:drop-shadow(0 12px 18px #10080488);animation:cloth-glow 7s ease-in-out infinite}
 .wallpaper .ground-shadow{transform-box:fill-box;transform-origin:center;animation:shadow-breathe 7s ease-in-out infinite}
-.wallpaper .reflection{opacity:.46;filter:url(#waterDistort);transform-box:view-box;transform-origin:center;animation:reflection-drift 9s ease-in-out infinite alternate}
+.wallpaper .reflection{opacity:.46;filter:url(#waterDistort);animation:reflection-glint 9s ease-in-out infinite alternate}
 .wallpaper .water{opacity:.92}
 .wallpaper .water-ripple{animation:ripple-slide 8s ease-in-out infinite alternate}
 .wallpaper .ripple-b{animation-delay:-4s;animation-duration:11s;opacity:.65}
 @keyframes ray-breathe{0%{opacity:.76;transform:translateX(-8px) scaleX(.96)}100%{opacity:1;transform:translateX(12px) scaleX(1.04)}}
-@keyframes traveler-sway{0%,100%{transform:translateY(0) rotate(-.35deg)}50%{transform:translateY(-5px) rotate(.35deg)}}
+@keyframes cloth-glow{0%,100%{filter:drop-shadow(0 10px 16px #10080488) brightness(.97)}50%{filter:drop-shadow(0 15px 25px #efb56a55) brightness(1.08)}}
 @keyframes shadow-breathe{0%,100%{opacity:.62;transform:scaleX(1.08)}50%{opacity:.82;transform:scaleX(.92)}}
-@keyframes reflection-drift{0%{transform:translateY(0) skewX(-1deg)}100%{transform:translateY(5px) skewX(1deg)}}
+@keyframes reflection-glint{0%,100%{opacity:.34}50%{opacity:.58}}
 @keyframes ripple-slide{0%{transform:translateX(-13px);opacity:.45}100%{transform:translateX(18px);opacity:.95}}
 @media(max-width:760px){.wallpaper .wash{background:linear-gradient(90deg,#100b0960,#100b0940),linear-gradient(0deg,#100b09a0,transparent 58%)}.wallpaper svg{width:145%;left:-20%}}
 @media(prefers-reduced-motion:reduce){.wallpaper .sun-rays,.wallpaper .traveler,.wallpaper .ground-shadow,.wallpaper .reflection,.wallpaper .water-ripple{animation:none!important}}

@@ -52,6 +52,16 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 @keyframes ripple-slide{0%{transform:translateX(-13px);opacity:.45}100%{transform:translateX(18px);opacity:.95}}
 @media(max-width:760px){.wallpaper .wash{background:linear-gradient(90deg,#100b0960,#100b0940),linear-gradient(0deg,#100b09a0,transparent 58%)}.wallpaper svg{width:145%;left:-20%}}
 @media(prefers-reduced-motion:reduce){.wallpaper .sun-rays,.wallpaper .traveler,.wallpaper .ground-shadow,.wallpaper .reflection,.wallpaper .water-ripple{animation:none!important}}
+
+/* Make the reflective pool read clearly through the sign-in glass */
+.wallpaper .water{opacity:1;mix-blend-mode:screen}
+.wallpaper .reflection{opacity:.78;mix-blend-mode:screen;filter:url(#waterDistort) drop-shadow(0 0 18px #f0b96a66)}
+.wallpaper .water-ripple{stroke-width:6;stroke-opacity:.72;filter:drop-shadow(0 0 8px #f0ba7066)}
+@media(max-width:760px){
+ .wallpaper svg{height:82vh}
+ .card{background:linear-gradient(145deg,#2a1c15c6,#18100cba);backdrop-filter:blur(10px) saturate(1.22);border-color:#a9764c}
+ .notice{background:#21160fdc}
+}
 </style>
 </head>
 <body>
@@ -62,7 +72,7 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 <linearGradient id="cloth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#f4d8a7"/><stop offset=".38" stop-color="#c9874e"/><stop offset="1" stop-color="#52301e"/></linearGradient>
 <filter id="softGlow"><feGaussianBlur stdDeviation="12"/></filter><linearGradient id="waterSheen" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#f7c884" stop-opacity=".32"/><stop offset=".22" stop-color="#a9673c" stop-opacity=".15"/><stop offset="1" stop-color="#120d0a" stop-opacity=".82"/></linearGradient>
 <linearGradient id="reflectionTint" x1="0" y1="0" x2="1" y2="0"><stop stop-color="#e7b46e" stop-opacity=".05"/><stop offset=".45" stop-color="#f0ca8d" stop-opacity=".5"/><stop offset="1" stop-color="#b87648" stop-opacity=".08"/></linearGradient>
-<clipPath id="waterClip"><rect x="0" y="680" width="1440" height="220"/></clipPath>
+<clipPath id="waterClip"><rect x="0" y="590" width="1440" height="310"/></clipPath>
 <filter id="waterDistort" x="-20%" y="-10%" width="140%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".008 .07" numOctaves="2" seed="4" result="noise"><animate attributeName="baseFrequency" values=".008 .07;.01 .1;.008 .07" dur="11s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="8" xChannelSelector="R" yChannelSelector="G"/></filter>
 <filter id="softShadow" x="-40%" y="-100%" width="180%" height="300%"><feGaussianBlur stdDeviation="13"/></filter></defs>
 <circle cx="1030" cy="155" r="240" fill="url(#sunGlow)"/>
@@ -74,7 +84,7 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 <path d="M-122 2 5-89 80-39 12-25 139 18 33 6 89 65-3 29-69 63Z" fill="url(#cloth)" stroke="#f1d5a6" stroke-opacity=".48" stroke-width="2"/>
 <path d="M-122 2 5-89 12-25Z" fill="#f5ddb3" opacity=".62"/><path d="M12-25 80-39 139 18 33 6Z" fill="#8f532e" opacity=".72"/><path d="M-3 29 89 65 12 110-69 63Z" fill="#b97842" opacity=".85"/>
 <circle cx="13" cy="102" r="28" fill="#20140e"/><path d="M-16 126Q9 113 39 129L76 270Q24 316-58 275L-30 154Z" fill="url(#cloth)"/><path d="M-31 151Q-79 179-108 239L-82 252-29 206M39 149Q84 178 104 215L82 229 51 205" fill="#b97842" stroke="#f1d5a6" stroke-opacity=".24" stroke-width="3"/><path d="M-53 273-22 277-40 390-67 392ZM26 278 60 270 92 382 64 391Z" fill="#291910"/><path d="M-69 392H-31L-23 402H-80ZM60 391H97L110 402H65Z" fill="#120d09"/>
-</g><g clip-path="url(#waterClip)" class="water"><rect x="0" y="680" width="1440" height="220" fill="url(#waterSheen)"/><use href="#traveler" class="reflection" transform="matrix(1 0 0 -0.42 0 980)"/><path class="water-ripple ripple-a" d="M630 719q145 12 284 0t210 0M570 758q175 15 350 0t180 0M645 808q128 10 260 0t160 0M710 850q105 8 215 0t130 0" fill="none" stroke="url(#reflectionTint)" stroke-width="4"/><path class="water-ripple ripple-b" d="M680 736q120 -9 245 0t190 0M610 784q155 -12 320 0t175 0M730 832q100 -8 200 0t130 0" fill="none" stroke="#f5d3a1" stroke-opacity=".2" stroke-width="2"/></g></svg><div class="wash"></div></div>
+</g><g clip-path="url(#waterClip)" class="water"><rect x="0" y="590" width="1440" height="310" fill="url(#waterSheen)"/><use href="#traveler" class="reflection" transform="matrix(1 0 0 -0.42 0 878)"/><path class="water-ripple ripple-a" d="M630 719q145 12 284 0t210 0M570 758q175 15 350 0t180 0M645 808q128 10 260 0t160 0M710 850q105 8 215 0t130 0" fill="none" stroke="url(#reflectionTint)" stroke-width="4"/><path class="water-ripple ripple-b" d="M680 736q120 -9 245 0t190 0M610 784q155 -12 320 0t175 0M730 832q100 -8 200 0t130 0" fill="none" stroke="#f5d3a1" stroke-opacity=".2" stroke-width="2"/></g></svg><div class="wash"></div></div>
 <header class="top"><a class="brand" href="index.html"><span class="mark">S</span><span>Secure-Scope</span></a><a class="back" href="index.html">← Back to command center</a></header>
 <main class="layout">
 <section class="intro"><div class="eyebrow">Security operations workspace</div><h1>One place to review security signals.</h1><p>Sign in to your Secure-Scope workspace, or create an account to get started.</p><ul class="points"><li><span class="check">✓</span>Review alerts and investigation notes</li><li><span class="check">✓</span>Track security alerts in your operations workspace</li><li><span class="check">✓</span>Keep your team’s work in one workspace</li></ul><span class="demo-chip">ACCOUNT ACCESS</span></section>
@@ -85,7 +95,7 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 <script>
 (()=>{const canvas=document.getElementById('ambientCanvas');if(!canvas||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const gl=canvas.getContext('webgl',{alpha:true,antialias:false,powerPreference:'high-performance'});if(!gl)return;
 const vertex='attribute vec2 p; varying vec2 uv; void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}';
-const fragment='precision mediump float; varying vec2 uv; uniform float t; uniform vec2 r; float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} void main(){vec2 q=uv; q.x=(q.x-.62)*r.x/r.y; vec2 sun=vec2(0.,.27); vec2 d=q-sun; float dist=length(d); float glow=exp(-dist*3.2); float a=atan(d.x,d.y); float spokes=pow(max(0.,sin(a*12.+t*.08)),14.); float rays=spokes*exp(-dist*1.15); float haze=sin(q.y*5.0+t*.12)*.025+sin(q.x*3.0-t*.09)*.018; float grain=(hash(floor(uv*r*.45)+floor(t*2.))*2.-1.)*.012; vec3 c=vec3(.61,.27,.10)*glow+vec3(.82,.55,.27)*rays*.32+vec3(.18,.09,.045)*max(0.,haze+grain); gl_FragColor=vec4(c,clamp(glow*.24+rays*.16,0.,.24));}';
+const fragment='precision mediump float; varying vec2 uv; uniform float t; uniform vec2 r; float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} void main(){vec2 q=uv; q.x=(q.x-.62)*r.x/r.y; vec2 sun=vec2(0.,.27); vec2 d=q-sun; float dist=length(d); float glow=exp(-dist*3.2); float a=atan(d.x,d.y); float spokes=pow(max(0.,sin(a*12.+t*.08)),14.); float rays=spokes*exp(-dist*1.15); float haze=sin(q.y*5.0+t*.12)*.025+sin(q.x*3.0-t*.09)*.018; float grain=(hash(floor(uv*r*.45)+floor(t*2.))*2.-1.)*.012; float surface=1.-smoothstep(.19,.32,uv.y); float wavePhase=uv.x*88.+sin(uv.y*38.+t*2.1)*2.4+uv.y*74.+t*1.45; float wave=pow(max(0.,sin(wavePhase)),18.)*surface; float reflection=exp(-abs(uv.y-(.235+.018*sin(uv.x*11.+t)))*48.)*surface; vec3 c=vec3(.61,.27,.10)*glow+vec3(.82,.55,.27)*rays*.32+vec3(.18,.09,.045)*max(0.,haze+grain); vec3 water=vec3(.95,.63,.34)*(wave*.34+reflection*.16); gl_FragColor=vec4(c+water,clamp(glow*.24+rays*.16+wave*.22+reflection*.12,0.,.42));}';
 function shader(type,src){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);return gl.getShaderParameter(s,gl.COMPILE_STATUS)?s:null}
 const vs=shader(gl.VERTEX_SHADER,vertex),fs=shader(gl.FRAGMENT_SHADER,fragment);if(!vs||!fs)return;const prog=gl.createProgram();gl.attachShader(prog,vs);gl.attachShader(prog,fs);gl.linkProgram(prog);if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return;gl.useProgram(prog);
 const buf=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buf);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);const loc=gl.getAttribLocation(prog,'p');gl.enableVertexAttribArray(loc);gl.vertexAttribPointer(loc,2,gl.FLOAT,false,0,0);const timeLoc=gl.getUniformLocation(prog,'t'),resLoc=gl.getUniformLocation(prog,'r');let last=0,frame=0,visible=true;

@@ -75,6 +75,33 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
  .card{background:linear-gradient(145deg,#2a1c15c6,#18100cba);backdrop-filter:blur(10px) saturate(1.22);border-color:#a9764c}
  .notice{background:#21160fdc}
 }
+
+/* Stronger slow camera, wind, and water motion for a living wallpaper */
+.wallpaper .scene-drift{transform-box:fill-box;transform-origin:center;animation:camera-float 24s ease-in-out infinite alternate}
+.wallpaper .sun-rays{animation-duration:8s}
+.wallpaper .traveler{animation:traveler-drift 5s ease-in-out infinite}
+.wallpaper .ground-shadow{animation-duration:4.5s}
+.wallpaper .water-glide{animation-duration:3.8s}
+.wallpaper .water-ripple{animation-duration:3.6s}
+.wallpaper .reflection{animation-duration:4.2s}
+.wallpaper .dust{animation-duration:6.5s}
+.wallpaper .dust:nth-child(2){animation-duration:8s}
+.wallpaper .dust:nth-child(3){animation-duration:7s}
+.wallpaper .dust:nth-child(4){animation-duration:9s}
+.wallpaper .sun-orb{animation-duration:6.2s}
+@keyframes camera-float{0%{translate:-20px 9px;scale:1}100%{translate:23px -12px;scale:1.06}}
+@keyframes ray-sweep{0%{opacity:.46;translate:-78px 0;scale:.92 .98}50%{opacity:1}100%{opacity:.78;translate:92px 0;scale:1.1 1.03}}
+@keyframes traveler-drift{0%,100%{translate:-5px 0;rotate:-1deg;filter:drop-shadow(0 10px 16px #10080488) brightness(.94)}50%{translate:8px -20px;rotate:1.8deg;filter:drop-shadow(0 20px 32px #edae6680) brightness(1.2)}}
+@keyframes shadow-breathe{0%,100%{opacity:.5;transform:scaleX(1.16)}50%{opacity:.9;transform:scaleX(.82)}}
+@keyframes reflection-drift{0%,100%{opacity:.42;translate:-52px 0;filter:url(#waterDistort) brightness(.78)}50%{opacity:1;translate:56px 0;filter:url(#waterDistort) brightness(1.4)}}
+@keyframes ripple-slide{0%{translate:-104px 0;opacity:.18;scale:.9 1}100%{translate:112px 0;opacity:1;scale:1.1 1}}
+@keyframes water-glide{0%,100%{translate:-118px 0;opacity:.18}50%{translate:124px 0;opacity:.92}}
+@keyframes atmosphere-drift{0%{transform:translate3d(-7%,3%,0) scale(.84)}100%{transform:translate3d(8%,-6%,0) scale(1.22)}}
+@keyframes light-tide{0%{background-position:145% 0;opacity:.12}50%{opacity:.85}100%{background-position:-55% 0;opacity:.12}}
+.card{background:linear-gradient(145deg,#2a1c15a8,#18100c9c);backdrop-filter:blur(7px) saturate(1.2)}
+.notice{background:#21160fc4}
+@media(max-width:760px){.wallpaper svg{height:110vh;width:165%;left:-32%}.card{background:linear-gradient(145deg,#2a1c158f,#18100c82);backdrop-filter:blur(6px) saturate(1.15)}}
+@media(prefers-reduced-motion:reduce){.wallpaper .scene-drift{animation:none!important}}
 </style>
 </head>
 <body>
@@ -88,6 +115,7 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 <clipPath id="waterClip"><rect x="0" y="590" width="1440" height="310"/></clipPath>
 <filter id="waterDistort" x="-20%" y="-10%" width="140%" height="130%"><feTurbulence type="fractalNoise" baseFrequency=".008 .07" numOctaves="2" seed="4" result="noise"><animate attributeName="baseFrequency" values=".008 .07;.01 .1;.008 .07" dur="11s" repeatCount="indefinite"/></feTurbulence><feDisplacementMap in="SourceGraphic" in2="noise" scale="8" xChannelSelector="R" yChannelSelector="G"/></filter>
 <filter id="softShadow" x="-40%" y="-100%" width="180%" height="300%"><feGaussianBlur stdDeviation="13"/></filter></defs>
+<g class="scene-drift">
 <circle class="sun-orb" cx="1030" cy="155" r="240" fill="url(#sunGlow)"/>
 <g class="sun-rays"><path d="M1000 0 1110 0 925 590 820 640Z" fill="url(#ray)" opacity=".34"/><path d="M1160 0 1210 0 1050 580 980 610Z" fill="url(#ray)" opacity=".28"/><path d="M880 0 925 0 790 545 735 570Z" fill="url(#ray)" opacity=".22"/><path d="M1260 0 1295 0 1150 490 1100 535Z" fill="url(#ray)" opacity=".16"/></g>
 <path d="M0 600Q220 455 460 560T900 540T1440 410V900H0Z" fill="#56321f" opacity=".44"/><path d="M0 680Q250 550 520 650T1000 590T1440 520V900H0Z" fill="url(#sand)" opacity=".75"/><path d="M0 760Q280 620 560 720T1040 670T1440 630V900H0Z" fill="#2b1b13" opacity=".82"/>
@@ -97,7 +125,7 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 <path d="M-122 2 5-89 80-39 12-25 139 18 33 6 89 65-3 29-69 63Z" fill="url(#cloth)" stroke="#f1d5a6" stroke-opacity=".48" stroke-width="2"/>
 <path d="M-122 2 5-89 12-25Z" fill="#f5ddb3" opacity=".62"/><path d="M12-25 80-39 139 18 33 6Z" fill="#8f532e" opacity=".72"/><path d="M-3 29 89 65 12 110-69 63Z" fill="#b97842" opacity=".85"/>
 <circle cx="13" cy="102" r="28" fill="#20140e"/><path d="M-16 126Q9 113 39 129L76 270Q24 316-58 275L-30 154Z" fill="url(#cloth)"/><path d="M-31 151Q-79 179-108 239L-82 252-29 206M39 149Q84 178 104 215L82 229 51 205" fill="#b97842" stroke="#f1d5a6" stroke-opacity=".24" stroke-width="3"/><path d="M-53 273-22 277-40 390-67 392ZM26 278 60 270 92 382 64 391Z" fill="#291910"/><path d="M-69 392H-31L-23 402H-80ZM60 391H97L110 402H65Z" fill="#120d09"/>
-</g><g clip-path="url(#waterClip)" class="water"><rect x="0" y="590" width="1440" height="310" fill="url(#waterSheen)"/><path class="water-glide" d="M-80 616Q240 586 520 612T1100 610T1520 600V662Q1250 640 980 658T400 650T-80 662Z" opacity=".55"/><use href="#traveler" class="reflection" transform="matrix(1 0 0 -0.42 0 878)"/><path class="water-ripple ripple-a" d="M630 719q145 12 284 0t210 0M570 758q175 15 350 0t180 0M645 808q128 10 260 0t160 0M710 850q105 8 215 0t130 0" fill="none" stroke="url(#reflectionTint)" stroke-width="4"/><path class="water-ripple ripple-b" d="M680 736q120 -9 245 0t190 0M610 784q155 -12 320 0t175 0M730 832q100 -8 200 0t130 0" fill="none" stroke="#f5d3a1" stroke-opacity=".2" stroke-width="2"/></g></svg><div class="wash"></div></div>
+</g><g clip-path="url(#waterClip)" class="water"><rect x="0" y="590" width="1440" height="310" fill="url(#waterSheen)"/><path class="water-glide" d="M-80 616Q240 586 520 612T1100 610T1520 600V662Q1250 640 980 658T400 650T-80 662Z" opacity=".55"/><use href="#traveler" class="reflection" transform="matrix(1 0 0 -0.42 0 878)"/><path class="water-ripple ripple-a" d="M630 719q145 12 284 0t210 0M570 758q175 15 350 0t180 0M645 808q128 10 260 0t160 0M710 850q105 8 215 0t130 0" fill="none" stroke="url(#reflectionTint)" stroke-width="4"/><path class="water-ripple ripple-b" d="M680 736q120 -9 245 0t190 0M610 784q155 -12 320 0t175 0M730 832q100 -8 200 0t130 0" fill="none" stroke="#f5d3a1" stroke-opacity=".2" stroke-width="2"/></g></g></svg><div class="wash"></div></div>
 <header class="top"><a class="brand" href="index.html"><span class="mark">S</span><span>Secure-Scope</span></a><a class="back" href="index.html">← Back to command center</a></header>
 <main class="layout">
 <section class="intro"><div class="eyebrow">Security operations workspace</div><h1>One place to review security signals.</h1><p>Sign in to your Secure-Scope workspace, or create an account to get started.</p><ul class="points"><li><span class="check">✓</span>Review alerts and investigation notes</li><li><span class="check">✓</span>Track security alerts in your operations workspace</li><li><span class="check">✓</span>Keep your team’s work in one workspace</li></ul><span class="demo-chip">ACCOUNT ACCESS</span></section>

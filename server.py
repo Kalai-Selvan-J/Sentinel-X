@@ -130,7 +130,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(200, {"reports": storage.list_endpoint_reports()})
         # Serve only the intended web pages. Never expose Python source, databases,
         # configuration, or project notes through SimpleHTTPRequestHandler.
-        if path not in {"/", "/index.html", "/account.html"}:
+        if path not in {"/", "/index.html", "/account.html", "/software-lab.html"}:
             self.send_error(404, "Not found")
             return
         return super().do_GET()

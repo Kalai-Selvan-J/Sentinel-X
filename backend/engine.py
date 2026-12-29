@@ -47,7 +47,7 @@ def analyze_event(payload):
             raise ValueError("Failed sign-ins must be a whole number.")
         if attempts < 0 or attempts > 20:
             raise ValueError("Failed sign-ins must be between 0 and 20.")
-        success = bool(payload.get("success", False))
+        success = _boolean(payload.get("success", False), "Success flag")
         detected = attempts >= 5 and success
         title = "Repeated login attempts followed by success"
         explanation = f"Rule checks for at least five failed attempts followed by success. Input: {attempts} failed attempts; {'success present' if success else 'no success'}; system {asset}."

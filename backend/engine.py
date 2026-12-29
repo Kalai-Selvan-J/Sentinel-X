@@ -60,7 +60,7 @@ def analyze_event(payload):
         if not detected:
             explanation += " No alert: the threshold was not met."
     elif kind == "file":
-        outside = bool(payload.get("outside_window", False))
+        outside = _boolean(payload.get("outside_window", False), "Outside-window flag")
         filename = str(payload.get("file", "sample-file"))[:64]
         detected = outside
         title = "Protected file integrity changed"

@@ -128,6 +128,23 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(200, storage.get_state())
         if path == "/api/endpoints":
             return self._json(200, {"reports": storage.list_endpoint_reports()})
+        # Serve only the reviewed Windows companion at one fixed download path.
+        # Do not expose arbitrary files under /downloads.
+        if path == "/downloads/SENTINEL-X-Endpoint-Check-Windows-x64.zip":
+            archive = ROOT / "downloads" / "SENTINEL-X-Endpoint-Check-Windows-x64.zip"
+            if not archive.is_file():
+                self.send_error(404, "Endpoint download is unavailable")
+                return
+            content = archive.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/zip")
+            self.send_header("Content-Length", str(len(content)))
+            self.send_header("Content-Disposition", 'attachment; filename="SENTINEL-X-Endpoint-Check-Windows-x64.zip"')
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("Cache-Control", "public, max-age=300")
+            self.end_headers()
+            self.wfile.write(content)
+            return
         # Serve only the intended web pages. Never expose Python source, databases,
         # configuration, or project notes through SimpleHTTPRequestHandler.
         if path not in {"/", "/index.html", "/account.html", "/software-lab.html"}:

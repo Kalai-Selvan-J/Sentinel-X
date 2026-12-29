@@ -29,7 +29,7 @@ The app uses only Python's built-in libraries. It does not need `pip install` or
 2. Choose a project folder, or run the built-in fictional sample scan first.
 3. Review each potential finding, its file and line, why it matched, and the suggested fix.
 
-The scanner checks selected text files in memory on your own laptop. It does not save source contents, execute project code, install packages, or contact external services. It applies explainable pattern checks for possible secrets, risky settings, dependency version drift, CI workflow permissions and action pins, token verification, object authorization review, possible server-side requests, dynamic execution, prompt/tool workflow patterns, and detailed exception output. The scan is a heuristic aid: inspect the code yourself, and do not treat a clean result as proof of security.
+The browser reads selected text files and sends their contents to the SENTINEL-X server for analysis. When you run `start.bat`, that server is on your own laptop; when you use a hosted deployment, the selected file contents are sent to that hosted server. Do not scan private, confidential, or real credential-bearing code on a hosted demo. The scanner does not save source contents as project files, execute project code, or install packages. It applies explainable pattern checks for possible secrets, risky settings, dependency version drift, CI workflow permissions and action pins, token verification, object authorization review, possible server-side requests, dynamic execution, prompt/tool workflow patterns, and detailed exception output. The scan is a heuristic aid: inspect the code yourself, and do not treat a clean result as proof of security.
 
 ## Optional Windows laptop app
 
@@ -40,3 +40,14 @@ The C++ app reads only Windows Firewall profile status and Microsoft Defender re
 ## Safety and scope
 
 This is a defensive demonstration. When started with `start.bat`, the service binds only to `127.0.0.1` on your own computer. For online hosting, see [DEPLOYMENT.md](DEPLOYMENT.md). The optional Windows companion sends only the disclosed, read-only security summary after affirmative consent. It does not scan networks or perform automatic containment. Scores and scenario results are illustrative, not validated security predictions.
+
+
+## Developer tests
+
+Run the unit tests from the repository folder:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions runs the same test command for pushes to the development branch and pull requests targeting `main`. These tests cover the sample rule input validation and the custom-incident reset regression; they are not a penetration test or a production-readiness certification.

@@ -50,7 +50,13 @@ class Handler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def _body(self, max_size=65536):
-        length = int(self.headers.get("Content-Length", "0"))
+        raw_length = self.headers.get("Content-Length", "0")
+        try:
+            length = int(raw_length)
+        except (TypeError, ValueError):
+            raise ValueError("Invalid Content-Length header.")
+        if length < 0:
+            raise ValueError("Invalid Content-Length header.")
         if length > max_size:
             raise ValueError("Request is too large.")
         raw = self.rfile.read(length)

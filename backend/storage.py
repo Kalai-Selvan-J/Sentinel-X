@@ -224,8 +224,15 @@ def tick_metrics():
 def reset_custom():
     with _connect() as db:
         ids = [r[0] for r in db.execute("SELECT id FROM incidents WHERE custom=1").fetchall()]
-        db.executemany("DELETE FROM incidents WHERE id=?", [(item,) for item in ids])
-        db.execute("UPDATE events SET incident_id=NULL WHERE incident_id IN (SELECT id FROM incidents WHERE custom=1)")
+        # Preserve the event history, but detach references before deleting
+        # the custom incidents. Querying incidents after deletion would return
+        # no IDs and leave dangling event-to-incident references.
+        if ids:
+            db.executemany(
+                "UPDATE events SET incident_id=NULL WHERE incident_id=?",
+                [(item,) for item in ids],
+            )
+            db.executemany("DELETE FROM incidents WHERE id=?", [(item,) for item in ids])
         db.execute("INSERT INTO audit(action,detail,created_at) VALUES(?,?,?)", ("Custom incidents reset", "Custom demonstration incidents removed; original sample incidents kept.", _now()))
     return get_state()
 

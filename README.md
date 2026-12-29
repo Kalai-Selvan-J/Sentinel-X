@@ -33,7 +33,9 @@ The scanner checks selected text files in memory on your own laptop. It does not
 
 ## Optional Windows laptop app
 
-Open **Endpoint checks** on the online dashboard and download the Windows 10/11 (64-bit) ZIP. Extract it and run `SENTINEL-X-Endpoint-Check.exe`. The app explains its data use, asks the laptop owner to type `YES`, asks for a device label and the demo access key, then submits one report over HTTPS. No administrator access or installation is needed.
+Open **Endpoint checks** on the online dashboard and select **Download for Windows**. This downloads the Windows 10/11 (64-bit, x64) ZIP from the same hosted website. On Windows, right-click the ZIP and choose **Extract All**, open the extracted folder, and run `SENTINEL-X-Endpoint-Check.exe`. Read the companion's on-screen privacy notice. Type `YES` only if you agree; otherwise the app cancels without running the check or sending a report. If you agree, enter a device label and the demo access key when prompted. The companion submits one report over HTTPS. It does not require installation or administrator access.
+
+**Before running it:** the executable is unsigned, so Windows may show an unknown-publisher warning. This is an educational prototype, not antivirus or endpoint-protection software. Review `endpoint_app.cpp` in this repository and run the executable only if you trust the source. Do not run it on a work- or school-managed device without the owner's/administrator's approval.
 
 The C++ app reads only Windows Firewall profile status and Microsoft Defender real-time protection status. It sends those two results, the chosen label, and the Windows release. It does not collect files, user/computer names, IP addresses, browsing history, or running apps, and it does not change settings. `Unknown` means Windows did not provide a usable result. This is an educational check, not a full audit or production endpoint protection tool. Reports are stored on the online demo and may be visible to other people using the same demo access key; the free service may reset its data after a restart. The executable is unsigned; its C++ source is public in this repository for review.
 

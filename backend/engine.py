@@ -17,6 +17,13 @@ def _asset(value):
     return value
 
 
+def _boolean(value, field_name):
+    """Accept JSON booleans only; strings such as 'false' are not truthy flags."""
+    if not isinstance(value, bool):
+        raise ValueError(f"{field_name} must be a JSON boolean (true or false).")
+    return value
+
+
 def analyze_event(payload):
     """Normalize one user supplied sample and apply an explainable rule."""
     if not isinstance(payload, dict):

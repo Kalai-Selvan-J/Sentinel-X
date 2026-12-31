@@ -45,7 +45,7 @@ async function load(){
 }
 $('registerForm').addEventListener('submit',async e=>{e.preventDefault();$('message').classList.add('hidden');try{
  const s=await api('/sites',{method:'POST',body:JSON.stringify({name:$('siteName').value,origin:$('siteOrigin').value})});
- latestSnippet='<script> (function(){var token='+JSON.stringify(s.token)+';var endpoint='+JSON.stringify(location.origin+'/api/website-events')+';function send(){fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:"page_view",page_path:location.pathname,referrer:document.referrer})}).catch(function(){});}send();})(); <\\/script>';
+ latestSnippet='<script> (function(){var token='+JSON.stringify(s.token)+';var endpoint='+JSON.stringify(location.origin+'/api/website-events')+';function send(){fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:"page_view",page_path:location.pathname,referrer:document.referrer})}).catch(function(){});}send();})(); <'+'/script>';
  $('snippet').textContent=latestSnippet;$('tokenBox').classList.remove('hidden');$('message').textContent='Website registered. Add the integration snippet to pages on '+s.origin+'.';$('message').classList.remove('hidden');$('siteName').value='';await load();
  }catch(err){$('message').textContent=err.message;$('message').classList.remove('hidden')}}
 );

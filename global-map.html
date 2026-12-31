@@ -41,9 +41,18 @@ header,.stat,.panel,.note,.actions button,.actions a{backdrop-filter:blur(18px) 
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
+if(typeof L==='undefined'){
+ document.getElementById('status').textContent='Map library could not load. Check the network connection or CDN access, then refresh.';
+ document.getElementById('empty').style.display='block';
+ document.getElementById('empty').innerHTML='<b>Map library unavailable</b>The map display could not start because the map library did not load. Check your connection and refresh.';
+ throw new Error('Leaflet map library unavailable');
+}
 const map=L.map('map',{worldCopyJump:false,zoomAnimation:false,fadeAnimation:false}).setView([20,0],2);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:10,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
-const layer=L.layerGroup().addTo(map);\nlet mapHasAutoFramed=false;
+const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:10,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+tiles.on('tileerror',()=>{document.getElementById('status').textContent='Map tiles unavailable. Check access to OpenStreetMap tiles.';});
+tiles.addTo(map);
+const layer=L.layerGroup().addTo(map);
+let mapHasAutoFramed=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function refresh(){
  const status=document.getElementById('status');status.textContent='Refreshing…';

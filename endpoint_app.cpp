@@ -182,7 +182,7 @@ int run() {
     std::wcout << L"SENTINEL-X | Windows Endpoint Check\n\n"
         << L"This optional read-only check looks at Windows Firewall and Microsoft Defender status.\n"
         << L"It sends your chosen label, Windows release, and those two results over HTTPS to:\n"
-        << L"  https://sentinel-x-demo-2r51.onrender.com\n"
+        << L"  https://secure-scope-demo.onrender.com\n"
         << L"It does not read files, usernames, computer name, IP address, browsing history, or running apps.\n"
         << L"It does not change Windows settings. The submitted report is stored on the demo service.\n\n";
     std::wstring consent = readLine(L"Type YES to agree and run the check (anything else cancels): ");
@@ -215,6 +215,11 @@ int run() {
 }
 
 int wmain() {
-    try { return run(); }
-    catch (...) { std::wcerr << L"The check stopped unexpectedly. No result was confirmed.\n"; return 1; }
+    int result = 1;
+    try { result = run(); }
+    catch (...) { std::wcerr << L"The check stopped unexpectedly. No result was confirmed.\n"; result = 1; }
+    std::wcout << L"\nPress Enter to close this window...";
+    std::wstring ignored;
+    std::getline(std::wcin, ignored);
+    return result;
 }

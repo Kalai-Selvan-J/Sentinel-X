@@ -116,7 +116,7 @@ def main():
         return 1
     finally:
         if sys.stdin.isatty():
-            input("\\nPress Enter to close this window...")
+            input("\nPress Enter to close this window...")
 
 
 if __name__ == "__main__":

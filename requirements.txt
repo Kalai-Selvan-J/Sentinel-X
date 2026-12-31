@@ -1,1 +1,2 @@
 psycopg[binary]>=3.2,<4
+geoip2>=4.8,<6

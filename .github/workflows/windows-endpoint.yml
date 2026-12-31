@@ -1,0 +1,72 @@
+name: Build Windows endpoint companion
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "endpoint_app.cpp"
+      - ".github/workflows/windows-endpoint.yml"
+  push:
+    branches: [main]
+    paths:
+      - "endpoint_app.cpp"
+      - ".github/workflows/windows-endpoint.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+      - name: Configure MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+      - name: Compile x64 companion
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          cl /nologo /std:c++17 /EHsc /O2 /DUNICODE /D_UNICODE endpoint_app.cpp /link winhttp.lib /out:dist\SENTINEL-X-Endpoint-Check.exe
+      - name: Add safety and usage note
+        shell: pwsh
+        run: |
+          @'
+          SENTINEL-X Windows Endpoint Check
+          
+          1. Extract this ZIP.
+          2. Run SENTINEL-X-Endpoint-Check.exe.
+          3. Read the privacy notice and type YES only if you consent.
+          4. Enter a device label and the access key supplied by the project owner.
+          
+          This unsigned educational companion performs read-only checks of Windows Firewall
+          and Microsoft Defender status. It does not change Windows settings or scan files.
+          It sends the chosen label, Windows release, and two check results over HTTPS to
+          https://secure-scope-demo.onrender.com.
+          
+          Source: https://github.com/Kalai-Selvan-J/Sentinel-X/blob/main/endpoint_app.cpp
+          '@ | Set-Content -Encoding UTF8 dist\README-WINDOWS.txt
+          New-Item -ItemType Directory -Force -Path downloads | Out-Null
+          Compress-Archive -Path dist\* -DestinationPath downloads\SENTINEL-X-Endpoint-Check-Windows-x64.zip -Force
+      - name: Upload built ZIP
+        uses: actions/upload-artifact@v4
+        with:
+          name: SENTINEL-X-Endpoint-Check-Windows-x64
+          path: downloads/SENTINEL-X-Endpoint-Check-Windows-x64.zip
+          if-no-files-found: error
+      - name: Commit refreshed download package on main
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add downloads/SENTINEL-X-Endpoint-Check-Windows-x64.zip
+          git diff --cached --quiet
+          if ($LASTEXITCODE -ne 0) {
+            git commit -m "Build updated Windows endpoint download"
+            git push
+          }

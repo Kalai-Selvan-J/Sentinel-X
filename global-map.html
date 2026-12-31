@@ -28,9 +28,9 @@ main{max-width:1600px;margin:auto;padding:24px 28px}.hero{display:flex;justify-c
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
-const map=L.map('map',{worldCopyJump:true}).setView([20,0],2);
+const map=L.map('map',{worldCopyJump:false,zoomAnimation:false,fadeAnimation:false}).setView([20,0],2);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:10,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
-const layer=L.layerGroup().addTo(map);
+const layer=L.layerGroup().addTo(map);\nlet mapHasAutoFramed=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function refresh(){
  const status=document.getElementById('status');status.textContent='Refreshing…';

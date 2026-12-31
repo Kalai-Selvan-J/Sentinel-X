@@ -168,7 +168,15 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/auth/session":
             user = self._current_user()
             return self._json(200, {"authenticated": bool(user), "user": user})
-        if path in {"/", "/index.html", "/software-lab.html", "/website-monitor.html"} and not self._current_user():
+        if path in {"/", "/index.html"}:
+            if not self._current_user():
+                return self._redirect_to_account()
+            self.send_response(303)
+            self.send_header("Location", "/command-center.html")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            return
+        if path in {"/software-lab.html", "/website-monitor.html", "/command-center.html"} and not self._current_user():
             return self._redirect_to_account()
         if path.startswith("/api/") and not self._authorized():
             return
@@ -199,7 +207,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         # Serve only the intended web pages. Never expose Python source, databases,
         # configuration, or project notes through SimpleHTTPRequestHandler.
-        if path not in {"/", "/index.html", "/account.html", "/software-lab.html", "/website-monitor.html"}:
+        if path not in {"/", "/index.html", "/account.html", "/software-lab.html", "/website-monitor.html", "/command-center.html"}:
             self.send_error(404, "Not found")
             return
         return super().do_GET()

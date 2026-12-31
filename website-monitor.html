@@ -13,6 +13,8 @@ main{max-width:1250px;margin:auto;padding:26px}.top{display:flex;justify-content
 <div class="card"><div class="label">CONNECTED WEBSITES</div><div class="metric" id="siteCount">—</div></div>
 <div class="card"><div class="label">RECORDED PAGE VIEWS</div><div class="metric" id="views">—</div></div>
 <div class="card"><div class="label">UNIQUE IP ADDRESSES</div><div class="metric" id="ips">—</div></div>
+<div class="card"><div class="label">SUCCESSFUL LOGINS</div><div class="metric" id="loginsOk">—</div></div>
+<div class="card"><div class="label">FAILED LOGINS</div><div class="metric" id="loginsFailed">—</div></div>
 <div class="card"><div class="label">DATA RETENTION</div><div class="metric">30 <span class="label">days</span></div></div>
 </div>
 <div class="cols">
@@ -22,13 +24,15 @@ main{max-width:1250px;margin:auto;padding:26px}.top{display:flex;justify-content
 <div class="field"><label for="siteOrigin">Website origin</label><input id="siteOrigin" type="url" placeholder="https://www.example.com" required></div>
 <button type="submit">Connect website</button>
 </form><div id="message" class="notice hidden"></div>
-<div id="tokenBox" class="hidden"><div class="notice danger"><strong>Copy this integration token now.</strong> It is shown only once. Treat it as a public site identifier, not a secret. Disconnect the site below to revoke its token.</div><pre id="snippet"></pre><button class="secondary" id="copySnippet">Copy integration code</button></div>
+<div id="tokenBox" class="hidden"><div class="notice danger"><strong>Copy this integration token now.</strong> It is shown only once. Treat it as a public site identifier, not a secret. Disconnect the site below to revoke its token.</div><pre id="snippet"></pre><button class="secondary" id="copySnippet">Copy browser page-view code</button><h2 style="margin-top:18px">Trusted login-event backend example</h2><pre id="serverSnippet"></pre><div class="notice danger">The server token is a secret. This example is shown once at registration. Put it in your backend environment settings, never in website JavaScript or GitHub.</div></div>
 <h2 style="margin-top:24px">Connected websites</h2><div id="sites"><div class="empty">Loading websites…</div></div>
 </section>
 <section class="panel"><div class="row"><h2>Live visitor intelligence</h2><button class="secondary" id="refresh">Refresh</button></div>
 <div class="label" id="dataNote">Loading account data…</div>
-<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>TIME (UTC)</th><th>IP ADDRESS</th><th>DEVICE</th><th>OS</th><th>BROWSER</th><th>PAGE</th></tr></thead><tbody id="events"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
-<div class="notice">Privacy: this integration records public IP address, browser user-agent, device category, inferred operating system and browser, page path and timestamp. It does not identify a person, read files, collect passwords, or provide precise physical location. IP geolocation is not enabled in this first version.</div>
+<div class="tablewrap" style="margin-top:12px"><table><thead><tr><th>TIME (UTC)</th><th>EVENT</th><th>IP ADDRESS</th><th>APPROX. LOCATION</th><th>DEVICE</th><th>OS</th><th>BROWSER</th><th>PAGE</th></tr></thead><tbody id="events"><tr><td colspan="6" class="empty">Loading…</td></tr></tbody></table></div>
+<h2 style="margin-top:22px">Security alerts</h2><div id="alerts"><div class="empty">No alerts loaded.</div></div>
+<h2 style="margin-top:22px">IP block recommendations</h2><div id="blocks"><div class="empty">No recommendations loaded.</div></div>
+<div class="notice">Privacy: page views use the public site token. Login events require the separate server token and must be sent only from your website backend. Never send passwords, cookies, session tokens or raw account details. Approximate city/region is available only when you configure a local GeoLite2 database. Block approvals are recorded for audit; no firewall is connected, so SENTINEL-X does not currently block traffic.</div>
 </section></div>
 </main>
 <script>
@@ -39,18 +43,28 @@ let latestSnippet='';
 async function load(){
  const [sites,stats]=await Promise.all([api('/sites'),api('/website-analytics')]);
  $('siteCount').textContent=stats.connected_sites;$('views').textContent=stats.page_views;$('ips').textContent=stats.unique_ips;
+ $('loginsOk').textContent=stats.successful_logins;$('loginsFailed').textContent=stats.failed_logins;
  $('dataNote').textContent='Source: '+stats.source+' · latest '+stats.recent_events.length+' events · 30-day retention';
  $('sites').innerHTML=sites.sites.length?sites.sites.map(s=>'<div class="site"><strong>'+esc(s.name)+'</strong><small>'+esc(s.origin)+' · '+s.event_count+' events · added '+esc(s.created_at)+'</small><button class="secondary revoke" data-site="'+esc(s.site_id)+'" style="margin-top:8px">Disconnect</button></div>').join(''):'<div class="empty">No websites connected yet.</div>';
- $('events').innerHTML=stats.recent_events.length?stats.recent_events.map(e=>'<tr><td>'+esc(new Date(e.created_at).toLocaleString())+'</td><td>'+esc(e.ip_address)+'</td><td>'+esc(e.device_type)+'</td><td>'+esc(e.operating_system)+'</td><td>'+esc(e.browser)+'</td><td>'+esc(e.page_path)+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">No live website events received yet.</td></tr>';
+ $('events').innerHTML=stats.recent_events.length?stats.recent_events.map(e=>'<tr><td>'+esc(new Date(e.created_at).toLocaleString())+'</td><td>'+esc(e.event_type)+'</td><td>'+esc(e.ip_address)+'</td><td>'+esc([e.city,e.region,e.country].filter(Boolean).join(', ')||'Not configured')+'</td><td>'+esc(e.device_type)+'</td><td>'+esc(e.operating_system)+'</td><td>'+esc(e.browser)+'</td><td>'+esc(e.page_path)+'</td></tr>').join(''):'<tr><td colspan="8" class="empty">No live website events received yet.</td></tr>';
+ $('alerts').innerHTML=stats.alerts.length?stats.alerts.map(a=>'<div class="site"><strong>'+esc(a.severity.toUpperCase())+' · '+esc(a.alert_type.replaceAll('_',' '))+'</strong><small>'+esc(a.description)+' · '+esc(a.ip_address)+' · '+esc(a.created_at)+'</small></div>').join(''):'<div class="empty">No suspicious login patterns detected.</div>';
+ $('blocks').innerHTML=stats.block_requests.length?stats.block_requests.map(b=>'<div class="site"><strong>'+esc(b.ip_address)+' · '+esc(b.status.replaceAll('_',' '))+'</strong><small>'+esc(b.reason)+' · expires '+esc(b.expires_at)+'</small>'+(b.status==='pending_approval'?'<div style="display:flex;gap:8px;margin-top:9px"><button class="review-block" data-id="'+esc(b.request_id)+'" data-approve="true">Approve recommendation</button><button class="secondary review-block" data-id="'+esc(b.request_id)+'" data-approve="false">Reject</button></div>':'')+'</div>').join(''):'<div class="empty">No IP block recommendations.</div>';
 }
 $('registerForm').addEventListener('submit',async e=>{e.preventDefault();$('message').classList.add('hidden');try{
  const s=await api('/sites',{method:'POST',body:JSON.stringify({name:$('siteName').value,origin:$('siteOrigin').value})});
  latestSnippet='<script> (function(){var token='+JSON.stringify(s.token)+';var endpoint='+JSON.stringify(location.origin+'/api/website-events')+';function send(){fetch(endpoint,{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({event_type:"page_view",page_path:location.pathname,referrer:document.referrer})}).catch(function(){});}send();})(); <'+'/script>';
+ const serverExample='// Run this ONLY in your website backend. Keep the server token in an environment variable.\\n// Call this after your own authentication code has determined the outcome.\\nconst SENTINEL_URL='+JSON.stringify(location.origin) + ';\\nconst SENTINEL_SERVER_TOKEN='+JSON.stringify(s.server_token)+'; // store securely; do not commit\\nasync function reportLogin(eventType, request, pseudonymousAccountRef) {\\n  await fetch(SENTINEL_URL + "/api/website-auth-events", {\\n    method: "POST",\\n    headers: { "Content-Type": "application/json", "Authorization": "Bearer " + SENTINEL_SERVER_TOKEN, "User-Agent": request.headers["user-agent"] || "" },\\n    body: JSON.stringify({ event_type: eventType, account_ref: pseudonymousAccountRef })\\n  });\\n}\\n// reportLogin("login_success", request, internalOpaqueAccountId);\\n// reportLogin("login_failure", request, internalOpaqueAccountId);';
+ $('serverSnippet').textContent=serverExample;
  $('snippet').textContent=latestSnippet;$('tokenBox').classList.remove('hidden');$('message').textContent='Website registered. Add the integration snippet to pages on '+s.origin+'.';$('message').classList.remove('hidden');$('siteName').value='';await load();
  }catch(err){$('message').textContent=err.message;$('message').classList.remove('hidden')}}
 );
 $('copySnippet').addEventListener('click',async()=>{await navigator.clipboard.writeText(latestSnippet);$('copySnippet').textContent='Copied';});
 $('refresh').addEventListener('click',()=>load().catch(e=>alert(e.message)));
-document.addEventListener('click',async e=>{const b=e.target.closest('.revoke');if(!b)return;if(!confirm('Disconnect this website and delete its collected events?'))return;try{await api('/sites/'+encodeURIComponent(b.dataset.site),{method:'DELETE'});$('tokenBox').classList.add('hidden');await load();}catch(err){alert(err.message);}});\nload().catch(e=>{$('dataNote').textContent=e.message;$('sites').innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
+document.addEventListener('click',async e=>{
+ const review=e.target.closest('.review-block');
+ if(review){const approve=review.dataset.approve==='true';if(approve&&!confirm('Approve this IP block recommendation? This only records approval; no firewall is connected and traffic will NOT be blocked.'))return;
+ try{await api('/block-requests/review',{method:'POST',body:JSON.stringify({request_id:review.dataset.id,approve})});await load();}catch(err){alert(err.message)}return;}
+ const b=e.target.closest('.revoke');if(!b)return;if(!confirm('Disconnect this website and delete its collected events?'))return;try{await api('/sites/'+encodeURIComponent(b.dataset.site),{method:'DELETE'});$('tokenBox').classList.add('hidden');await load();}catch(err){alert(err.message);}
+});\nload().catch(e=>{$('dataNote').textContent=e.message;$('sites').innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
 setInterval(()=>load().catch(()=>{}),15000);
 </script></body></html>

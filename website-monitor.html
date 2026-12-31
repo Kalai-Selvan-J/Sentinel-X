@@ -90,8 +90,8 @@ button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh}.sidebar{p
 const $=id=>document.getElementById(id);
 const api=async(path,options={})=>{const r=await fetch('/api'+path,{...options,headers:{'Content-Type':'application/json',...(options.headers||{})}});const d=await r.json();if(r.status===401){location.href='/account.html';throw new Error('Please sign in.')}if(!r.ok)throw new Error(d.error||'Request failed');return d};
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let latestSnippet='',latestEvents=[],siteNames={};
-const map=L.map('map',{worldCopyJump:true,scrollWheelZoom:false}).setView([20,0],2);
+let latestSnippet='',latestEvents=[],siteNames={},mapHasAutoFramed=false;
+const map=L.map('map',{worldCopyJump:false,scrollWheelZoom:false,zoomAnimation:false,fadeAnimation:false}).setView([20,0],2);
 L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:9,attribution:'© OpenStreetMap contributors'}).addTo(map);
 const mapLayer=L.layerGroup().addTo(map);
 function drawBars(id,entries,color='#1caee2'){
@@ -126,7 +126,7 @@ function renderMap(events){
  const marker=L.circleMarker([Number(e.latitude),Number(e.longitude)],{radius:e.event_type==='login_failure'?7:5,color:e.event_type==='login_failure'?'#ed684b':'#24b8e8',weight:2,fillOpacity:.72});
  marker.bindPopup('<b>'+esc([e.city,e.region,e.country].filter(Boolean).join(', ')||'Approximate location')+'</b><br>IP: '+esc(e.ip_address)+'<br>Event: '+esc(e.event_type)+'<br>Time: '+esc(new Date(e.created_at).toLocaleString()));marker.addTo(mapLayer);points++;
  });$('mappedCount').textContent=points;
- if(points){const bounds=mapLayer.getBounds();if(bounds.isValid())map.fitBounds(bounds.pad(.2),{maxZoom:4});}
+ if(points&&!mapHasAutoFramed){const bounds=mapLayer.getBounds();if(bounds.isValid()){map.fitBounds(bounds.pad(.2),{maxZoom:4,animate:false});mapHasAutoFramed=true;}}
 }
 function renderAlerts(alerts){
  $('alerts').innerHTML=alerts.length?alerts.slice(0,7).map(a=>'<div class="listrow" style="display:block"><b><span class="pill warn">'+esc(String(a.severity).toUpperCase())+'</span> '+esc(String(a.alert_type).replaceAll('_',' '))+'</b><div class="panel-sub" style="margin-top:4px">'+esc(a.description)+' · '+esc(a.ip_address)+'</div></div>').join(''):'<div class="empty">No suspicious login patterns detected.</div>';

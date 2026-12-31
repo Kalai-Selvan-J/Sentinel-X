@@ -22,7 +22,7 @@ main{max-width:1250px;margin:auto;padding:26px}.top{display:flex;justify-content
 <div class="field"><label for="siteOrigin">Website origin</label><input id="siteOrigin" type="url" placeholder="https://www.example.com" required></div>
 <button type="submit">Connect website</button>
 </form><div id="message" class="notice hidden"></div>
-<div id="tokenBox" class="hidden"><div class="notice danger"><strong>Copy this integration token now.</strong> It is shown only once. Treat it as a public site identifier, not a secret. Revoke it by deleting the site record if exposed.</div><pre id="snippet"></pre><button class="secondary" id="copySnippet">Copy integration code</button></div>
+<div id="tokenBox" class="hidden"><div class="notice danger"><strong>Copy this integration token now.</strong> It is shown only once. Treat it as a public site identifier, not a secret. Disconnect the site below to revoke its token.</div><pre id="snippet"></pre><button class="secondary" id="copySnippet">Copy integration code</button></div>
 <h2 style="margin-top:24px">Connected websites</h2><div id="sites"><div class="empty">Loading websites…</div></div>
 </section>
 <section class="panel"><div class="row"><h2>Live visitor intelligence</h2><button class="secondary" id="refresh">Refresh</button></div>
@@ -40,7 +40,7 @@ async function load(){
  const [sites,stats]=await Promise.all([api('/sites'),api('/website-analytics')]);
  $('siteCount').textContent=stats.connected_sites;$('views').textContent=stats.page_views;$('ips').textContent=stats.unique_ips;
  $('dataNote').textContent='Source: '+stats.source+' · latest '+stats.recent_events.length+' events · 30-day retention';
- $('sites').innerHTML=sites.sites.length?sites.sites.map(s=>'<div class="site"><strong>'+esc(s.name)+'</strong><small>'+esc(s.origin)+' · '+s.event_count+' events · added '+esc(s.created_at)+'</small></div>').join(''):'<div class="empty">No websites connected yet.</div>';
+ $('sites').innerHTML=sites.sites.length?sites.sites.map(s=>'<div class="site"><strong>'+esc(s.name)+'</strong><small>'+esc(s.origin)+' · '+s.event_count+' events · added '+esc(s.created_at)+'</small><button class="secondary revoke" data-site="'+esc(s.site_id)+'" style="margin-top:8px">Disconnect</button></div>').join(''):'<div class="empty">No websites connected yet.</div>';
  $('events').innerHTML=stats.recent_events.length?stats.recent_events.map(e=>'<tr><td>'+esc(new Date(e.created_at).toLocaleString())+'</td><td>'+esc(e.ip_address)+'</td><td>'+esc(e.device_type)+'</td><td>'+esc(e.operating_system)+'</td><td>'+esc(e.browser)+'</td><td>'+esc(e.page_path)+'</td></tr>').join(''):'<tr><td colspan="6" class="empty">No live website events received yet.</td></tr>';
 }
 $('registerForm').addEventListener('submit',async e=>{e.preventDefault();$('message').classList.add('hidden');try{
@@ -51,6 +51,6 @@ $('registerForm').addEventListener('submit',async e=>{e.preventDefault();$('mess
 );
 $('copySnippet').addEventListener('click',async()=>{await navigator.clipboard.writeText(latestSnippet);$('copySnippet').textContent='Copied';});
 $('refresh').addEventListener('click',()=>load().catch(e=>alert(e.message)));
-load().catch(e=>{$('dataNote').textContent=e.message;$('sites').innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
+document.addEventListener('click',async e=>{const b=e.target.closest('.revoke');if(!b)return;if(!confirm('Disconnect this website and delete its collected events?'))return;try{await api('/sites/'+encodeURIComponent(b.dataset.site),{method:'DELETE'});$('tokenBox').classList.add('hidden');await load();}catch(err){alert(err.message);}});\nload().catch(e=>{$('dataNote').textContent=e.message;$('sites').innerHTML='<div class="empty">'+esc(e.message)+'</div>'});
 setInterval(()=>load().catch(()=>{}),15000);
 </script></body></html>

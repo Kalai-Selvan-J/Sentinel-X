@@ -242,6 +242,23 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(400, {"error": str(exc)}, {
                     "Access-Control-Allow-Origin": origin, "Vary": "Origin"
                 })
+        if path == "/api/website-auth-events":
+            # This endpoint is server-to-server. Keep this credential out of browser code.
+            authorization = self.headers.get("Authorization", "")
+            token = authorization[7:] if authorization.startswith("Bearer ") else ""
+            site = telemetry.site_for_token(token, server=True)
+            if not site:
+                return self._json(401, {"error": "Invalid website server credential."})
+            client_ip = self._client_ip()
+            if not self._rate_allowed(site["site_id"] + ":auth:" + client_ip):
+                return self._json(429, {"error": "Login telemetry rate limit exceeded."})
+            try:
+                result = telemetry.ingest(site, client_ip, self.headers.get("User-Agent", ""),
+                                          self._body(max_size=4096), trusted_server=True,
+                                          server_token=token)
+                return self._json(201, result)
+            except (ValueError, json.JSONDecodeError) as exc:
+                return self._json(400, {"error": str(exc)})
         if path in {"/api/auth/register", "/api/auth/login", "/api/auth/logout"}:
             if not self._auth_request_allowed():
                 return
@@ -256,6 +273,14 @@ class Handler(SimpleHTTPRequestHandler):
                 payload = self._body(max_size=8192)
                 site = telemetry.register_site(self._current_user()["id"], payload.get("name"), payload.get("origin"))
                 return self._json(201, site)
+            if path == "/api/block-requests/review":
+                payload = self._body(max_size=4096)
+                approved = payload.get("approve")
+                if not isinstance(approved, bool):
+                    raise ValueError("approve must be true or false.")
+                result = telemetry.review_block(self._current_user()["id"],
+                                                 str(payload.get("request_id", "")), approved)
+                return self._json(200, result)
             if path == "/api/software-scan":
                 from backend import software_scan
                 payload = self._body(max_size=2_500_000)

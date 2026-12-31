@@ -12,6 +12,19 @@ button,input{font:inherit}button{cursor:pointer}.app{min-height:100vh}.sidebar{p
 @media(max-width:1100px){.sidebar{width:174px}.main{margin-left:174px}.span-3,.span-4{grid-column:span 6}.span-8,.span-7,.span-5{grid-column:span 12}}
 @media(max-width:700px){.sidebar{width:52px}.brand{padding:0 12px;font-size:0}.brand:before{content:'S-X';font-size:15px}.brand small,.nav-label,.nav a:not(.active),.nav button span:not(.ico),.sidebar-bottom{display:none}.nav{padding:8px 5px}.nav a,.nav button{justify-content:center;padding:0}.nav .ico{font-size:15px}.main{margin-left:52px}.topbar{padding:0 10px;gap:8px}.content{padding:13px 10px}.metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.metric{height:78px;padding:10px}.metric strong{font-size:22px}.metric .glyph{right:10px;top:12px}.heading{align-items:flex-start;flex-direction:column}.heading h1{font-size:19px}.span-3,.span-4,.span-5,.span-6,.span-7,.span-8,.span-9{grid-column:span 12}.chart{height:170px}.map{height:260px}.integrations{grid-template-columns:1fr}.top-actions{gap:7px}}
 </style>
+
+<style id="sentinel-glass-ui">
+/* SENTINEL-X glass UI polish — visual layer only; no markup, routes, APIs, or telemetry logic changed. */
+:root{--sx-glass-border:rgba(190,215,245,.17);--sx-glass-shadow:0 16px 42px rgba(0,0,0,.2)}
+html{scroll-behavior:smooth}
+button,a,[role="button"],input,select,textarea{ -webkit-tap-highlight-color:transparent }
+button,a,[role="button"]{transition-timing-function:cubic-bezier(.2,.75,.25,1)}
+@keyframes sentinel-glass-enter{from{opacity:.0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:700px){.panel,.card,.metric,.stat{backdrop-filter:blur(12px) saturate(135%);-webkit-backdrop-filter:blur(12px) saturate(135%)}}
+
+.app,.sidebar,.topbar,.metric,.panel,.nav a,.nav button,.btn,.search,.legend{backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%)} .sidebar{background:rgba(8,16,29,.78);border-right:1px solid rgba(160,190,225,.16)} .topbar,.metric,.panel,.search{background-color:rgba(17,29,48,.66);border-color:rgba(180,205,235,.17);box-shadow:0 12px 34px rgba(0,0,0,.18),inset 0 1px rgba(255,255,255,.055)} .nav a,.nav button,.btn{transition:background .22s ease,border-color .22s ease,transform .22s ease,box-shadow .22s ease} .nav a:hover,.nav button:hover,.btn:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(0,0,0,.18)} .metric,.panel{animation:sentinel-glass-enter .55s ease both}
+</style>
 </head>
 <body>
 <div class="app">

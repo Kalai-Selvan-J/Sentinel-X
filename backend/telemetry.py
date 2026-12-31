@@ -51,37 +51,48 @@ def _origin(value):
     return f"{parsed.scheme}://{host}"
 
 
+def _ensure_column(table, column, definition):
+    # Run each migration in its own transaction so an already-present column
+    # cannot leave a PostgreSQL transaction aborted.
+    try:
+        with _connect() as db:
+            _execute(db, f"ALTER TABLE {table} ADD COLUMN {column} {definition}")
+    except Exception:
+        pass
+
+
 def initialize():
     identity = "BIGSERIAL PRIMARY KEY" if auth_store.DATABASE_URL else "INTEGER PRIMARY KEY AUTOINCREMENT"
     with _connect() as db:
         _execute(db, """CREATE TABLE IF NOT EXISTS monitored_sites(
             site_id TEXT PRIMARY KEY, owner_id TEXT NOT NULL, name TEXT NOT NULL,
-            origin TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE,
-            server_token_hash TEXT UNIQUE, created_at TEXT NOT NULL
+            origin TEXT NOT NULL, token_hash TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL
         )""")
-        # Safe migration for databases created by the first monitoring release.
-        try:
-            _execute(db, "ALTER TABLE monitored_sites ADD COLUMN server_token_hash TEXT")
-        except Exception:
-            pass
         _execute(db, f"""CREATE TABLE IF NOT EXISTS website_events(
             id {identity}, site_id TEXT NOT NULL, event_type TEXT NOT NULL,
             ip_address TEXT NOT NULL, user_agent TEXT NOT NULL, device_type TEXT NOT NULL,
             os_name TEXT NOT NULL, browser_name TEXT NOT NULL, page_path TEXT NOT NULL,
-            referrer TEXT NOT NULL, account_hash TEXT NOT NULL DEFAULT '',
-            country TEXT NOT NULL DEFAULT '', region TEXT NOT NULL DEFAULT '',
-            city TEXT NOT NULL DEFAULT '', created_at TEXT NOT NULL
+            referrer TEXT NOT NULL, created_at TEXT NOT NULL
         )""")
-        _execute(db, f"""CREATE TABLE IF NOT EXISTS security_alerts(
+        _execute(db, """CREATE TABLE IF NOT EXISTS security_alerts(
             alert_id TEXT PRIMARY KEY, site_id TEXT NOT NULL, severity TEXT NOT NULL,
             alert_type TEXT NOT NULL, description TEXT NOT NULL, ip_address TEXT NOT NULL,
             status TEXT NOT NULL DEFAULT 'open', created_at TEXT NOT NULL
         )""")
-        _execute(db, f"""CREATE TABLE IF NOT EXISTS ip_block_requests(
+        _execute(db, """CREATE TABLE IF NOT EXISTS ip_block_requests(
             request_id TEXT PRIMARY KEY, site_id TEXT NOT NULL, ip_address TEXT NOT NULL,
             reason TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'pending_approval',
             expires_at TEXT NOT NULL, created_at TEXT NOT NULL, reviewed_at TEXT NOT NULL DEFAULT ''
         )""")
+    _ensure_column("monitored_sites", "server_token_hash", "TEXT")
+    for column, definition in (
+        ("account_hash", "TEXT NOT NULL DEFAULT ''"),
+        ("country", "TEXT NOT NULL DEFAULT ''"),
+        ("region", "TEXT NOT NULL DEFAULT ''"),
+        ("city", "TEXT NOT NULL DEFAULT ''"),
+    ):
+        _ensure_column("website_events", column, definition)
+    with _connect() as db:
         for sql in (
             "CREATE INDEX IF NOT EXISTS website_events_site_time_idx ON website_events(site_id, created_at)",
             "CREATE INDEX IF NOT EXISTS website_events_ip_time_idx ON website_events(ip_address, created_at)",

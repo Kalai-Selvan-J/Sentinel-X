@@ -271,8 +271,12 @@ def list_sites(owner_id):
 
 def dashboard(owner_id):
     cutoff = _cutoff(days=RETENTION_DAYS)
+    now = _now()
     with _connect() as db:
         _execute(db, "DELETE FROM website_events WHERE created_at < ?", (cutoff,))
+        _execute(db, "DELETE FROM security_alerts WHERE created_at < ?", (cutoff,))
+        _execute(db, """UPDATE ip_block_requests SET status='expired'
+            WHERE status='pending_approval' AND expires_at<=?""", (now,))
         rows = _execute(db, """SELECT e.* FROM website_events e JOIN monitored_sites s ON s.site_id=e.site_id
             WHERE s.owner_id=? ORDER BY e.id DESC LIMIT 500""", (owner_id,)).fetchall()
         sites = _execute(db, "SELECT COUNT(*) AS n FROM monitored_sites WHERE owner_id=?", (owner_id,)).fetchone()
@@ -323,3 +327,16 @@ def review_block(owner_id, request_id, approve):
         _execute(db, "UPDATE ip_block_requests SET status=?, reviewed_at=? WHERE request_id=?",
                  (status, _now(), request_id))
     return {"ok": True, "status": status, "enforced": False}
+
+
+def delete_site(owner_id, site_id):
+    with _connect() as db:
+        row = _execute(db, "SELECT site_id FROM monitored_sites WHERE site_id=? AND owner_id=?",
+                       (site_id, owner_id)).fetchone()
+        if row is None:
+            raise KeyError("Website not found.")
+        _execute(db, "DELETE FROM website_events WHERE site_id=?", (site_id,))
+        _execute(db, "DELETE FROM security_alerts WHERE site_id=?", (site_id,))
+        _execute(db, "DELETE FROM ip_block_requests WHERE site_id=?", (site_id,))
+        _execute(db, "DELETE FROM monitored_sites WHERE site_id=? AND owner_id=?", (site_id, owner_id))
+    return {"ok": True}

@@ -17,6 +17,19 @@ main{max-width:1600px;margin:auto;padding:24px 28px}.hero{display:flex;justify-c
 .note{font-size:9px;color:#8395a9;line-height:1.6;margin:12px 2px}.empty{padding:30px;text-align:center;border:1px dashed #2b4053;border-radius:9px;color:#91a2b6;font-size:11px}.empty b{display:block;color:#e1edf8;margin-bottom:5px}.status{font-size:10px;color:#9bb0c5}
 @media(max-width:700px){header{padding:0 13px;height:56px}main{padding:17px 12px}.hero{display:block}.hero h1{font-size:22px}.hero .actions{margin-top:10px}.stats{gap:6px}.stat{padding:10px}.stat strong{font-size:18px}#map{height:58vh;min-height:330px}}
 </style>
+
+<style id="sentinel-glass-ui">
+/* SENTINEL-X glass UI polish — visual layer only; no markup, routes, APIs, or telemetry logic changed. */
+:root{--sx-glass-border:rgba(190,215,245,.17);--sx-glass-shadow:0 16px 42px rgba(0,0,0,.2)}
+html{scroll-behavior:smooth}
+button,a,[role="button"],input,select,textarea{ -webkit-tap-highlight-color:transparent }
+button,a,[role="button"]{transition-timing-function:cubic-bezier(.2,.75,.25,1)}
+@keyframes sentinel-glass-enter{from{opacity:.0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:700px){.panel,.card,.metric,.stat{backdrop-filter:blur(12px) saturate(135%);-webkit-backdrop-filter:blur(12px) saturate(135%)}}
+
+header,.stat,.panel,.note,.actions button,.actions a{backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%)} header,.stat,.panel,.note{background-color:rgba(17,29,48,.68);border-color:rgba(180,205,235,.18);box-shadow:0 12px 34px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.055)} .actions button,.actions a{transition:transform .22s ease,box-shadow .22s ease} .actions button:hover,.actions a:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(0,0,0,.2)}
+</style>
 </head>
 <body>
 <header><div class="brand"><span>S</span> SENTINEL-X <small style="color:#8496aa;font-size:9px;font-weight:500"> / GLOBAL IP MAP</small></div><div class="actions"><a class="btn" href="/">← Dashboard</a><button id="refresh">↻ Refresh</button></div></header>
@@ -28,9 +41,18 @@ main{max-width:1600px;margin:auto;padding:24px 28px}.hero{display:flex;justify-c
 </main>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
 <script>
+if(typeof L==='undefined'){
+ document.getElementById('status').textContent='Map library could not load. Check the network connection or CDN access, then refresh.';
+ document.getElementById('empty').style.display='block';
+ document.getElementById('empty').innerHTML='<b>Map library unavailable</b>The map display could not start because the map library did not load. Check your connection and refresh.';
+ throw new Error('Leaflet map library unavailable');
+}
 const map=L.map('map',{worldCopyJump:false,zoomAnimation:false,fadeAnimation:false}).setView([20,0],2);
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:10,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'}).addTo(map);
-const layer=L.layerGroup().addTo(map);\nlet mapHasAutoFramed=false;
+const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:10,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+tiles.on('tileerror',()=>{document.getElementById('status').textContent='Map tiles unavailable. Check access to OpenStreetMap tiles.';});
+tiles.addTo(map);
+const layer=L.layerGroup().addTo(map);
+let mapHasAutoFramed=false;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function refresh(){
  const status=document.getElementById('status');status.textContent='Refreshing…';

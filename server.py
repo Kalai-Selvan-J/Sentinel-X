@@ -168,7 +168,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/auth/session":
             user = self._current_user()
             return self._json(200, {"authenticated": bool(user), "user": user})
-        if path in {"/", "/index.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html"} and not self._current_user():
+        if path in {"/", "/index.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html"} and not self._current_user():
             return self._redirect_to_account()
         if path.startswith("/api/") and not self._authorized():
             return
@@ -199,7 +199,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         # Serve only the intended web pages. Never expose Python source, databases,
         # configuration, or project notes through SimpleHTTPRequestHandler.
-        if path not in {"/", "/index.html", "/account.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html"}:
+        if path not in {"/", "/index.html", "/account.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html"}:
             self.send_error(404, "Not found")
             return
         return super().do_GET()
@@ -269,6 +269,22 @@ class Handler(SimpleHTTPRequestHandler):
                 hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + ACCESS_KEY)):
             return self._json(403, {"error": "This request came from an unexpected website."})
         try:
+            if path == "/api/demo-auth-event":
+                payload = self._body(max_size=4096)
+                event_type = payload.get("event_type")
+                if event_type not in {"login_success", "login_failure"}:
+                    raise ValueError("event_type must be login_success or login_failure.")
+                site = telemetry.site_for_owner(self._current_user()["id"], str(payload.get("site_id", "")))
+                if not site:
+                    return self._json(404, {"error": "Test website not found for this account."})
+                if self.headers.get("Origin", "") != site["origin"]:
+                    return self._json(403, {"error": "Test events must come from the registered website origin."})
+                client_ip = self._client_ip()
+                result = telemetry.ingest(site, client_ip, self.headers.get("User-Agent", ""),
+                    {"event_type": event_type, "visitor_ip": client_ip, "account_ref": "sentinel-x-demo-user"},
+                    trusted_server=True, server_token="sentinel-x-demo-only")
+                return self._json(201, {"ok": True, "event_type": event_type,
+                    "received_at": result["received_at"], "simulated": True})
             if path == "/api/sites":
                 payload = self._body(max_size=8192)
                 site = telemetry.register_site(self._current_user()["id"], payload.get("name"), payload.get("origin"))

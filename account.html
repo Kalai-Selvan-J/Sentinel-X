@@ -103,6 +103,19 @@ body{position:relative;isolation:isolate;overflow-x:hidden;background:#120b07}
 @media(max-width:760px){.wallpaper svg{height:110vh;width:165%;left:-32%}.card{background:linear-gradient(145deg,#2a1c158f,#18100c82);backdrop-filter:blur(6px) saturate(1.15)}}
 @media(prefers-reduced-motion:reduce){.wallpaper .scene-drift{animation:none!important}}
 </style>
+
+<style id="sentinel-glass-ui">
+/* SENTINEL-X glass UI polish — visual layer only; no markup, routes, APIs, or telemetry logic changed. */
+:root{--sx-glass-border:rgba(190,215,245,.17);--sx-glass-shadow:0 16px 42px rgba(0,0,0,.2)}
+html{scroll-behavior:smooth}
+button,a,[role="button"],input,select,textarea{ -webkit-tap-highlight-color:transparent }
+button,a,[role="button"]{transition-timing-function:cubic-bezier(.2,.75,.25,1)}
+@keyframes sentinel-glass-enter{from{opacity:.0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:700px){.panel,.card,.metric,.stat{backdrop-filter:blur(12px) saturate(135%);-webkit-backdrop-filter:blur(12px) saturate(135%)}}
+
+.card,.demo-chip,.check,.tabs,.notice,.feedback,.submit,.back{backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)} .card{background:rgba(14,24,42,.68);border-color:rgba(190,215,245,.2);box-shadow:0 22px 65px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08)} .tabs,.demo-chip,.check{background:rgba(255,255,255,.045);border-color:rgba(190,215,245,.15)} .field input{background:rgba(4,12,24,.48);border-color:rgba(190,215,245,.18);transition:border-color .2s ease,box-shadow .2s ease,background .2s ease} .field input:focus{background:rgba(4,12,24,.68);box-shadow:0 0 0 3px rgba(90,160,255,.12)} .submit,.back{transition:transform .22s ease,box-shadow .22s ease} .submit:hover,.back:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(0,0,0,.22)}
+</style>
 </head>
 <body>
 <div class="wallpaper" aria-hidden="true"><canvas id="ambientCanvas"></canvas><svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" role="presentation"><defs>

@@ -283,6 +283,14 @@ def ingest(site, ip_address, user_agent, payload, trusted_server=False, server_t
     return {"ok": True, "received_at": now, "event_type": event_type}
 
 
+def site_for_owner(owner_id, site_id):
+    """Return a registered site only when it belongs to the signed-in owner."""
+    with _connect() as db:
+        row = _execute(db, "SELECT site_id,owner_id,name,origin FROM monitored_sites WHERE site_id=? AND owner_id=?",
+                       (site_id, owner_id)).fetchone()
+    return dict(row) if row else None
+
+
 def list_sites(owner_id):
     cutoff = _cutoff(days=RETENTION_DAYS)
     with _connect() as db:

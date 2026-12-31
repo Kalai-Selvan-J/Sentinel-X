@@ -124,7 +124,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _client_ip(self):
         candidates = self.headers.get("X-Forwarded-For", "").split(",")
-        for candidate in candidates:
+        for candidate in reversed(candidates):
             try:
                 return str(ipaddress.ip_address(candidate.strip()))
             except ValueError:

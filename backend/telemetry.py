@@ -167,3 +167,13 @@ def dashboard(owner_id):
             "browser": e["browser_name"], "page_path": e["page_path"], "created_at": e["created_at"]
         } for e in events[:100]]
     }
+
+
+def delete_site(owner_id, site_id):
+    with _connect() as db:
+        row = _execute(db, "SELECT site_id FROM monitored_sites WHERE site_id=? AND owner_id=?", (site_id, owner_id)).fetchone()
+        if row is None:
+            raise KeyError("Website not found.")
+        _execute(db, "DELETE FROM website_events WHERE site_id=?", (site_id,))
+        _execute(db, "DELETE FROM monitored_sites WHERE site_id=? AND owner_id=?", (site_id, owner_id))
+    return {"ok": True}

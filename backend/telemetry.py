@@ -223,6 +223,11 @@ def ingest(site, ip_address, user_agent, payload, trusted_server=False, server_t
     allowed = {"page_view"} if not trusted_server else {"login_success", "login_failure"}
     if event_type not in allowed:
         raise ValueError("Browser integration accepts page_view only. Login events must be sent by the trusted website backend.")
+    if trusted_server:
+        supplied_ip = payload.get("visitor_ip", "")
+        if not isinstance(supplied_ip, str) or _normal_ip(supplied_ip) == "unknown":
+            raise ValueError("Trusted login events must include the visitor_ip observed by your website backend.")
+        ip_address = supplied_ip
     ip = _normal_ip(ip_address)
     ua = str(user_agent or "")[:512]
     device, os_name, browser = _ua_details(ua)

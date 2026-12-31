@@ -124,13 +124,15 @@ class Handler(SimpleHTTPRequestHandler):
 
     def _client_ip(self):
         candidates = self.headers.get("X-Forwarded-For", "").split(",")
-        candidates.append(self.client_address[0])
-        for candidate in reversed(candidates):
+        for candidate in candidates:
             try:
                 return str(ipaddress.ip_address(candidate.strip()))
             except ValueError:
                 continue
-        return "unknown"
+        try:
+            return str(ipaddress.ip_address(self.client_address[0]))
+        except ValueError:
+            return "unknown"
 
     def _rate_allowed(self, key):
         now = time.monotonic()
@@ -151,7 +153,7 @@ class Handler(SimpleHTTPRequestHandler):
         origin = self.headers.get("Origin", "")
         if not site or origin != site["origin"]:
             return self._json(403, {"error": "Website origin is not registered for this site token."})
-        return self._json(204, {}, {
+        return self._json(200, {}, {
             "Access-Control-Allow-Origin": origin,
             "Access-Control-Allow-Methods": "POST, OPTIONS",
             "Access-Control-Allow-Headers": "Authorization, Content-Type",
@@ -166,7 +168,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/auth/session":
             user = self._current_user()
             return self._json(200, {"authenticated": bool(user), "user": user})
-        if path in {"/", "/index.html", "/software-lab.html"} and not self._current_user():
+        if path in {"/", "/index.html", "/software-lab.html", "/website-monitor.html"} and not self._current_user():
             return self._redirect_to_account()
         if path.startswith("/api/") and not self._authorized():
             return

@@ -6,6 +6,14 @@ Sign up and sign in at the SENTINEL-X account page. Passwords are stored as salt
 
 The Render Blueprint uses PostgreSQL for account and session records. The free Render database expires after 30 days.
 
+## Website monitoring (new foundation)
+
+Open **Website monitoring** from the main dashboard. Register a website that you own or are authorized to administer by entering its name and origin (for example, `https://portal.example.com`). SENTINEL-X generates a small browser integration snippet. Add it to pages on that site to send page-view events to the central dashboard.
+
+The first integration records the public IP observed by SENTINEL-X, browser user-agent, inferred device category, operating system and browser, page path, referrer, and UTC time. Data is separated by the account that registered the site and retained for up to 30 days. The collector checks the registered origin and site token and applies a basic rate limit.
+
+The generated browser token is a **publishable site identifier, not a secret**. Do not use it for privileged API actions. This first browser integration records page views only; it does not prove a person's identity, capture precise location, or collect login outcomes. Login events require a future trusted server-side integration. IP geolocation, server monitoring, network-device integrations, and continuous endpoint monitoring are not implemented in this release.
+
 ## Start the app
 
 1. Make sure Python 3 is installed.

@@ -132,7 +132,9 @@ def ingest(site, ip_address, user_agent, payload):
 
 
 def list_sites(owner_id):
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)).isoformat(timespec="seconds")
     with _connect() as db:
+        _execute(db, "DELETE FROM website_events WHERE created_at < ?", (cutoff,))
         rows = _execute(db, """SELECT s.site_id,s.name,s.origin,s.created_at,
             (SELECT COUNT(*) FROM website_events e WHERE e.site_id=s.site_id) AS event_count
             FROM monitored_sites s WHERE s.owner_id=? ORDER BY s.created_at DESC""", (owner_id,)).fetchall()
@@ -140,13 +142,17 @@ def list_sites(owner_id):
 
 
 def dashboard(owner_id):
+    cutoff = (datetime.now(timezone.utc) - timedelta(days=RETENTION_DAYS)).isoformat(timespec="seconds")
     with _connect() as db:
+        _execute(db, "DELETE FROM website_events WHERE created_at < ?", (cutoff,))
         rows = _execute(db, """SELECT e.* FROM website_events e
             JOIN monitored_sites s ON s.site_id=e.site_id
             WHERE s.owner_id=? ORDER BY e.id DESC LIMIT 500""", (owner_id,)).fetchall()
         sites = _execute(db, "SELECT COUNT(*) AS n FROM monitored_sites WHERE owner_id=?", (owner_id,)).fetchone()
+        totals = _execute(db, """SELECT COUNT(*) AS page_views, COUNT(DISTINCT e.ip_address) AS unique_ips
+            FROM website_events e JOIN monitored_sites s ON s.site_id=e.site_id
+            WHERE s.owner_id=?""", (owner_id,)).fetchone()
     events = [dict(row) for row in rows]
-    ips = {e["ip_address"] for e in events if e["ip_address"]}
     devices = {}
     browsers = {}
     os_counts = {}
@@ -158,8 +164,8 @@ def dashboard(owner_id):
         "source": "live website integration events",
         "retention_days": RETENTION_DAYS,
         "connected_sites": int(sites["n"]),
-        "page_views": len(events),
-        "unique_ips": len(ips),
+        "page_views": int(totals["page_views"]),
+        "unique_ips": int(totals["unique_ips"]),
         "devices": devices, "browsers": browsers, "operating_systems": os_counts,
         "recent_events": [{
             "site_id": e["site_id"], "event_type": e["event_type"], "ip_address": e["ip_address"],

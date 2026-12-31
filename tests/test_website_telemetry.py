@@ -55,7 +55,7 @@ class WebsiteTelemetryTests(unittest.TestCase):
             telemetry.ingest(server_site, "203.0.113.10", "Mozilla",
                              {"event_type": "login_failure"})
         result = telemetry.ingest(server_site, "203.0.113.10", "Mozilla/5.0",
-                                  {"event_type": "login_success", "account_ref": "opaque-user-1"},
+                                  {"event_type": "login_success", "account_ref": "opaque-user-1", "visitor_ip": "203.0.113.10"},
                                   trusted_server=True, server_token=site["server_token"])
         self.assertEqual(result["event_type"], "login_success")
         event = telemetry.dashboard("owner-a")["recent_events"][0]
@@ -66,7 +66,7 @@ class WebsiteTelemetryTests(unittest.TestCase):
         server_site = telemetry.site_for_token(site["server_token"], server=True)
         for _ in range(5):
             telemetry.ingest(server_site, "198.51.100.25", "Mozilla/5.0",
-                             {"event_type": "login_failure", "account_ref": "opaque-account"},
+                             {"event_type": "login_failure", "account_ref": "opaque-account", "visitor_ip": "198.51.100.25"},
                              trusted_server=True, server_token=site["server_token"])
         stats = telemetry.dashboard("owner-a")
         self.assertEqual(stats["failed_logins"], 5)
@@ -94,7 +94,7 @@ class WebsiteTelemetryTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             telemetry.ingest(telemetry.site_for_token(site["server_token"], server=True),
                              "203.0.113.10", "Mozilla",
-                             {"event_type": "login_failure", "account_ref": "x" * 257},
+                             {"event_type": "login_failure", "account_ref": "x" * 257, "visitor_ip": "203.0.113.10"},
                              trusted_server=True, server_token=site["server_token"])
 
 

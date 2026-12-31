@@ -51,7 +51,7 @@ body{background:#130e0b;color:#f7eddf}.sidebar{background:#140d0a;border-color:#
     <button data-view="alerts" title="Alert queue" aria-label="Alert queue"><span class="ico">⚑</span>Alert queue <span class="count" id="navCount">04</span></button>
     <button data-view="assets" title="Asset inventory" aria-label="Asset inventory"><span class="ico">▦</span>Asset inventory</button>
     <button data-view="endpoints" title="Endpoint checks" aria-label="Endpoint checks"><span class="ico">⌁</span>Endpoint checks</button>
-    <button data-view="audit" title="Audit history" aria-label="Audit history"><span class="ico">◷</span>Audit history</button><button data-view="builder" title="Scenario Builder" aria-label="Scenario Builder"><span class="ico">✳</span>Scenario Builder</button><button data-view="lab" title="Detection lab" aria-label="Detection lab"><span class="ico">⌘</span>Detection lab</button><button id="softwareLabNav" title="Software Security Lab" aria-label="Software Security Lab"><span class="ico">⌕</span>Software Security Lab</button><button id="websiteMonitorNav" title="Website monitoring" aria-label="Website monitoring"><span class="ico">◎</span>Website monitoring</button>
+    <button data-view="audit" title="Audit history" aria-label="Audit history"><span class="ico">◷</span>Audit history</button><button data-view="builder" title="Scenario Builder" aria-label="Scenario Builder"><span class="ico">✳</span>Scenario Builder</button><button data-view="lab" title="Detection lab" aria-label="Detection lab"><span class="ico">⌘</span>Detection lab</button><button id="softwareLabNav" title="Software Security Lab" aria-label="Software Security Lab"><span class="ico">⌕</span>Software Security Lab</button><button id="websiteMonitorNav" title="Website monitoring" aria-label="Website monitoring"><span class="ico">◎</span>Website monitoring</button><button id="socTelemetryNav" title="Advanced security telemetry" aria-label="Advanced security telemetry"><span class="ico">⌖</span>Security telemetry</button>
   </nav>
   <div class="sidebar-bottom"><div class="workspace"><label>Demo environment</label><div>Northstar Workspace</div><div class="online">● All sample systems online</div></div></div>
 </aside>
@@ -199,7 +199,7 @@ setInterval(async()=>{if(!connected)return;try{const metrics=await call('/metric
   window.loadEndpointReports=loadEndpointReports;
   document.getElementById('refreshEndpointReports')?.addEventListener('click',loadEndpointReports);
 })();
-</script><script>document.getElementById('softwareLabNav').onclick=()=>{window.location.href='software-lab.html'};document.getElementById('websiteMonitorNav').onclick=()=>{window.location.href='website-monitor.html'};</script></body></html>
+</script><script>document.getElementById('softwareLabNav').onclick=()=>{window.location.href='software-lab.html'};document.getElementById('websiteMonitorNav').onclick=()=>{window.location.href='website-monitor.html'};document.getElementById('socTelemetryNav').onclick=()=>{window.location.href='command-center.html'};</script></body></html>
 
 
 

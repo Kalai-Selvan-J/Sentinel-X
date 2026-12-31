@@ -90,6 +90,8 @@ def initialize():
         ("country", "TEXT NOT NULL DEFAULT ''"),
         ("region", "TEXT NOT NULL DEFAULT ''"),
         ("city", "TEXT NOT NULL DEFAULT ''"),
+        ("latitude", "REAL"),
+        ("longitude", "REAL"),
     ):
         _ensure_column("website_events", column, definition)
     with _connect() as db:
@@ -175,6 +177,27 @@ def _geo(ip):
     except Exception:
         return ("", "", "")
 
+def _geo_coordinates(ip):
+    """Return approximate GeoLite2 coordinates without external IP lookups."""
+    try:
+        parsed = ipaddress.ip_address(ip)
+        if not parsed.is_global:
+            return (None, None)
+        db_path = os.environ.get("SENTINEL_GEOIP_DB_PATH", "")
+        if not db_path or not os.path.isfile(db_path):
+            return (None, None)
+        import geoip2.database
+        with geoip2.database.Reader(db_path) as reader:
+            location = reader.city(ip).location
+            latitude, longitude = location.latitude, location.longitude
+            if latitude is None or longitude is None:
+                return (None, None)
+            if not (-90 <= latitude <= 90 and -180 <= longitude <= 180):
+                return (None, None)
+            return (float(latitude), float(longitude))
+    except Exception:
+        return (None, None)
+
 
 def _record_alert(site_id, severity, alert_type, description, ip):
     alert_id = "alt_" + secrets.token_urlsafe(12)
@@ -244,14 +267,15 @@ def ingest(site, ip_address, user_agent, payload, trusted_server=False, server_t
         if account_ref:
             account_hash = hmac.new(server_token.encode(), account_ref.encode(), hashlib.sha256).hexdigest()
     country, region, city = _geo(ip)
+    latitude, longitude = _geo_coordinates(ip)
     now = _now()
     cutoff = _cutoff(days=RETENTION_DAYS)
     with _connect() as db:
         _execute(db, """INSERT INTO website_events(site_id,event_type,ip_address,user_agent,device_type,os_name,browser_name,
-                        page_path,referrer,account_hash,country,region,city,created_at)
-                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                        page_path,referrer,account_hash,country,region,city,latitude,longitude,created_at)
+                        VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                  (site["site_id"], event_type, ip, ua, device, os_name, browser, page_path, referrer,
-                  account_hash, country, region, city, now))
+                  account_hash, country, region, city, latitude, longitude, now))
         _execute(db, "DELETE FROM website_events WHERE created_at < ?", (cutoff,))
         _execute(db, "DELETE FROM security_alerts WHERE created_at < ?", (cutoff,))
     if trusted_server:
@@ -307,7 +331,7 @@ def dashboard(owner_id):
             "site_id": e["site_id"], "event_type": e["event_type"], "ip_address": e["ip_address"],
             "device_type": e["device_type"], "operating_system": e["os_name"], "browser": e["browser_name"],
             "page_path": e["page_path"], "country": e["country"], "region": e["region"], "city": e["city"],
-            "created_at": e["created_at"]
+            "latitude": e["latitude"], "longitude": e["longitude"], "created_at": e["created_at"]
         } for e in events[:100]],
         "alerts": [dict(a) for a in alerts],
         "block_requests": [dict(b) for b in blocks],

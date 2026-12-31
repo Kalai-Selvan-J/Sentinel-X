@@ -204,6 +204,20 @@ class Handler(SimpleHTTPRequestHandler):
             return
         return super().do_GET()
 
+    def do_DELETE(self):
+        path = urlparse(self.path).path
+        if not path.startswith("/api/sites/"):
+            return self._json(404, {"error": "Endpoint not found."})
+        if not self._authorized():
+            return
+        if not self._same_origin():
+            return self._json(403, {"error": "This request came from an unexpected website."})
+        site_id = unquote(path.rsplit("/", 1)[-1])
+        try:
+            return self._json(200, telemetry.delete_site(self._current_user()["id"], site_id))
+        except KeyError as exc:
+            return self._json(404, {"error": str(exc).strip("'")})
+
     def do_POST(self):
         path = urlparse(self.path).path
         if path == "/api/website-events":

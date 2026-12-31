@@ -2,6 +2,7 @@
 from http.cookies import SimpleCookie
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+import ipaddress
 from urllib.parse import urlparse, unquote
 import hashlib
 import hmac
@@ -12,7 +13,7 @@ import threading
 import time
 import webbrowser
 
-from backend import engine, storage, auth_store
+from backend import engine, storage, auth_store, telemetry
 
 ROOT = Path(__file__).resolve().parent
 IS_HOSTED = bool(os.environ.get("PORT"))
@@ -24,6 +25,8 @@ MAX_LOGIN_ATTEMPTS = 8
 LOGIN_WINDOW_SECONDS = 900
 _login_attempts = {}
 _login_lock = threading.Lock()
+_telemetry_rate = {}
+_telemetry_lock = threading.Lock()
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -119,6 +122,43 @@ class Handler(SimpleHTTPRequestHandler):
         self._json(403, {"error": "This account request came from an unexpected website."})
         return False
 
+    def _client_ip(self):
+        candidates = self.headers.get("X-Forwarded-For", "").split(",")
+        candidates.append(self.client_address[0])
+        for candidate in reversed(candidates):
+            try:
+                return str(ipaddress.ip_address(candidate.strip()))
+            except ValueError:
+                continue
+        return "unknown"
+
+    def _rate_allowed(self, key):
+        now = time.monotonic()
+        with _telemetry_lock:
+            recent = [stamp for stamp in _telemetry_rate.get(key, []) if now - stamp < 60]
+            if len(recent) >= 120:
+                _telemetry_rate[key] = recent
+                return False
+            recent.append(now)
+            _telemetry_rate[key] = recent
+            return True
+
+    def do_OPTIONS(self):
+        if urlparse(self.path).path != "/api/website-events":
+            return self._json(404, {"error": "Not found."})
+        token = self.headers.get("Authorization", "").replace("Bearer ", "", 1)
+        site = telemetry.site_for_token(token)
+        origin = self.headers.get("Origin", "")
+        if not site or origin != site["origin"]:
+            return self._json(403, {"error": "Website origin is not registered for this site token."})
+        return self._json(204, {}, {
+            "Access-Control-Allow-Origin": origin,
+            "Access-Control-Allow-Methods": "POST, OPTIONS",
+            "Access-Control-Allow-Headers": "Authorization, Content-Type",
+            "Access-Control-Max-Age": "600",
+            "Vary": "Origin",
+        })
+
     def do_GET(self):
         path = urlparse(self.path).path
         if path == "/api/health":
@@ -134,6 +174,10 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(200, storage.get_state())
         if path == "/api/endpoints":
             return self._json(200, {"reports": storage.list_endpoint_reports()})
+        if path == "/api/sites":
+            return self._json(200, {"sites": telemetry.list_sites(self._current_user()["id"])})
+        if path == "/api/website-analytics":
+            return self._json(200, telemetry.dashboard(self._current_user()["id"]))
         # Serve only the reviewed Windows companion at one fixed download path.
         # Do not expose arbitrary files under /downloads.
         if path == "/downloads/SENTINEL-X-Endpoint-Check-Windows-x64.zip":
@@ -153,13 +197,35 @@ class Handler(SimpleHTTPRequestHandler):
             return
         # Serve only the intended web pages. Never expose Python source, databases,
         # configuration, or project notes through SimpleHTTPRequestHandler.
-        if path not in {"/", "/index.html", "/account.html", "/software-lab.html"}:
+        if path not in {"/", "/index.html", "/account.html", "/software-lab.html", "/website-monitor.html"}:
             self.send_error(404, "Not found")
             return
         return super().do_GET()
 
     def do_POST(self):
         path = urlparse(self.path).path
+        if path == "/api/website-events":
+            token = self.headers.get("Authorization", "").replace("Bearer ", "", 1)
+            site = telemetry.site_for_token(token)
+            origin = self.headers.get("Origin", "")
+            if not site or origin != site["origin"]:
+                return self._json(403, {"error": "Unregistered website origin or invalid site token."})
+            client_ip = self._client_ip()
+            if not self._rate_allowed(site["site_id"] + ":" + client_ip):
+                return self._json(429, {"error": "Website event rate limit exceeded."}, {
+                    "Access-Control-Allow-Origin": origin, "Vary": "Origin"
+                })
+            try:
+                result = telemetry.ingest(site, client_ip, self.headers.get("User-Agent", ""),
+                                          self._body(max_size=4096))
+                return self._json(201, result, {
+                    "Access-Control-Allow-Origin": origin,
+                    "Vary": "Origin",
+                })
+            except (ValueError, json.JSONDecodeError) as exc:
+                return self._json(400, {"error": str(exc)}, {
+                    "Access-Control-Allow-Origin": origin, "Vary": "Origin"
+                })
         if path in {"/api/auth/register", "/api/auth/login", "/api/auth/logout"}:
             if not self._auth_request_allowed():
                 return
@@ -170,6 +236,10 @@ class Handler(SimpleHTTPRequestHandler):
                 hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + ACCESS_KEY)):
             return self._json(403, {"error": "This request came from an unexpected website."})
         try:
+            if path == "/api/sites":
+                payload = self._body(max_size=8192)
+                site = telemetry.register_site(self._current_user()["id"], payload.get("name"), payload.get("origin"))
+                return self._json(201, site)
             if path == "/api/software-scan":
                 from backend import software_scan
                 payload = self._body(max_size=2_500_000)
@@ -255,6 +325,7 @@ class Handler(SimpleHTTPRequestHandler):
 def main():
     storage.initialize()
     auth_store.initialize()
+    telemetry.initialize()
     url = f"http://127.0.0.1:{PORT}/account.html"
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print("=" * 58)

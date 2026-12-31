@@ -9,7 +9,7 @@
 #pragma comment(lib, "winhttp.lib")
 
 namespace {
-constexpr wchar_t kHost[] = L"sentinel-x-demo-2r51.onrender.com";
+constexpr wchar_t kHost[] = L"secure-scope-demo.onrender.com";
 constexpr wchar_t kPath[] = L"/api/endpoints/report";
 
 std::wstring readLine(const wchar_t* prompt) {

@@ -68,7 +68,7 @@ jobs:
           https://secure-scope-demo.onrender.com after the user enters the demo access key.
           This is an unsigned educational prototype, not antivirus, EDR or continuous monitoring.
           "@ | Set-Content -Encoding UTF8 dist\RELEASE-INFO.txt
-          @("SHA256  SENTINEL-X-Endpoint-Check.exe", "$exeHash  SENTINEL-X-Endpoint-Check.exe") | Set-Content -Encoding ASCII dist\SHA256SUMS.txt
+          "$exeHash *SENTINEL-X-Endpoint-Check.exe" | Set-Content -Encoding ASCII dist\SHA256SUMS.txt
           New-Item -ItemType Directory -Force -Path downloads | Out-Null
           Compress-Archive -Path dist\* -DestinationPath downloads\SENTINEL-X-Endpoint-Check-Windows-x64.zip -Force
       - name: Upload built ZIP

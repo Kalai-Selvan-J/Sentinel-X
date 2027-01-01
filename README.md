@@ -22,6 +22,10 @@ SENTINEL-X brings several defensive security workflows into one web workspace:
 - **Software Security Lab** — run explainable pattern-based checks on selected text files and review potential findings with file and line context.
 - **Windows Endpoint Check** — optionally submit a one-time, consent-based, read-only snapshot of Windows Firewall and Microsoft Defender real-time protection status.
 
+## AI Command Assistant
+
+The authenticated workspace includes an initial assistant for organising workspace summaries and preparing account email notifications. Routine summaries can use automatic delivery; security-review emails require approval. Generative wording is optional and requires a separately configured AI API key. See [AI-ASSISTANT.md](docs/AI-ASSISTANT.md) for setup and limitations.
+
 ## Architecture
 
 ```text

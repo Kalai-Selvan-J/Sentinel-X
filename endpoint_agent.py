@@ -8,7 +8,7 @@ import urllib.error
 import urllib.request
 
 
-REPORT_URL = "https://sentinel-x-demo-2r51.onrender.com/api/endpoints/report"
+REPORT_URL = "https://secure-scope-demo.onrender.com/api/endpoints/report"
 TIMEOUT_SECONDS = 12
 
 
@@ -67,7 +67,7 @@ def main():
     print("SENTINEL-X optional laptop check")
     print("It will read only Windows Firewall profile status and Microsoft Defender real-time protection status.")
     print("It will send those two results, your chosen device label, and Windows version to:")
-    print("  https://sentinel-x-demo-2r51.onrender.com")
+    print("  https://secure-scope-demo.onrender.com")
     print("It will NOT collect files, usernames, computer name, IP address, browsing history, or running apps.")
     print("This check makes no changes to Windows. Results are stored on the SENTINEL-X demo server.")
     if input("Type YES to consent and continue: ").strip() != "YES":
@@ -114,6 +114,9 @@ def main():
     except (urllib.error.URLError, TimeoutError, OSError, subprocess.TimeoutExpired, json.JSONDecodeError) as exc:
         print(f"Could not complete the report: {exc}")
         return 1
+    finally:
+        if sys.stdin.isatty():
+            input("\nPress Enter to close this window...")
 
 
 if __name__ == "__main__":

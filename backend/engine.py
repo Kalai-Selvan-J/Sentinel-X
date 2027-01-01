@@ -10,17 +10,17 @@ def _now():
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def _json_boolean(payload, key, default=False):
+    value = payload.get(key, default)
+    if not isinstance(value, bool):
+        raise ValueError(f"{key} must be a JSON boolean (true or false).")
+    return value
+
+
 def _asset(value):
     value = str(value or "LAB-SRV-01").strip()
     if not ASSET_RE.fullmatch(value):
         raise ValueError("System name must use letters, numbers, dots, underscores, or hyphens (max 32 characters).")
-    return value
-
-
-def _boolean(value, field_name):
-    """Accept JSON booleans only; strings such as 'false' are not truthy flags."""
-    if not isinstance(value, bool):
-        raise ValueError(f"{field_name} must be a JSON boolean (true or false).")
     return value
 
 
@@ -47,7 +47,7 @@ def analyze_event(payload):
             raise ValueError("Failed sign-ins must be a whole number.")
         if attempts < 0 or attempts > 20:
             raise ValueError("Failed sign-ins must be between 0 and 20.")
-        success = _boolean(payload.get("success", False), "Success flag")
+        success = _json_boolean(payload, "success")
         detected = attempts >= 5 and success
         title = "Repeated login attempts followed by success"
         explanation = f"Rule checks for at least five failed attempts followed by success. Input: {attempts} failed attempts; {'success present' if success else 'no success'}; system {asset}."
@@ -60,7 +60,7 @@ def analyze_event(payload):
         if not detected:
             explanation += " No alert: the threshold was not met."
     elif kind == "file":
-        outside = _boolean(payload.get("outside_window", False), "Outside-window flag")
+        outside = _json_boolean(payload, "outside_window")
         filename = str(payload.get("file", "sample-file"))[:64]
         detected = outside
         title = "Protected file integrity changed"

@@ -9,7 +9,7 @@
 #pragma comment(lib, "winhttp.lib")
 
 namespace {
-constexpr wchar_t kHost[] = L"sentinel-x-demo-2r51.onrender.com";
+constexpr wchar_t kHost[] = L"secure-scope-demo.onrender.com";
 constexpr wchar_t kPath[] = L"/api/endpoints/report";
 
 std::wstring readLine(const wchar_t* prompt) {
@@ -57,7 +57,7 @@ std::wstring quoteArg(const std::wstring& arg) {
 
 bool runReadOnlyWindowsChecks(std::wstring& firewall, std::wstring& defender, std::wstring& version) {
     const std::wstring script =
-        L"$ErrorActionPreference='Stop'; $fw='unknown'; try { $p=@(Get-NetFirewallProfile -ErrorAction Stop); "
+        L"[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false); $ErrorActionPreference='Stop'; $fw='unknown'; try { $p=@(Get-NetFirewallProfile -ErrorAction Stop); "
         L"$off=@($p | Where-Object { $_.Enabled -eq $false }).Count; if ($p.Count -ge 3 -and $off -eq 0) { $fw='enabled' } "
         L"elseif ($off -gt 0) { $fw='disabled' } } catch {}; $av='unknown'; try { $d=Get-MpComputerStatus -ErrorAction Stop; "
         L"if ($d.AMServiceEnabled -and $d.AntivirusEnabled -and $d.RealTimeProtectionEnabled) { $av='enabled' } "
@@ -81,18 +81,24 @@ bool runReadOnlyWindowsChecks(std::wstring& firewall, std::wstring& defender, st
     CloseHandle(writePipe);
     if (!started) { CloseHandle(readPipe); return false; }
 
+    // Bound the PowerShell check. Do not wait on the output pipe first: a stuck child
+    // would otherwise keep the pipe open and make the read loop wait indefinitely.
+    DWORD waitResult = WaitForSingleObject(process.hProcess, 15000);
+    if (waitResult == WAIT_TIMEOUT) {
+        TerminateProcess(process.hProcess, 1);
+        WaitForSingleObject(process.hProcess, 2000);
+    }
     std::string output;
     char buffer[512];
     DWORD read = 0;
     while (ReadFile(readPipe, buffer, sizeof(buffer), &read, nullptr) && read)
         output.append(buffer, read);
     CloseHandle(readPipe);
-    WaitForSingleObject(process.hProcess, 15000);
     DWORD exitCode = 1;
     GetExitCodeProcess(process.hProcess, &exitCode);
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
-    if (exitCode != 0) return false;
+    if (waitResult != WAIT_OBJECT_0 || exitCode != 0) return false;
 
     int needed = MultiByteToWideChar(CP_UTF8, 0, output.data(), static_cast<int>(output.size()), nullptr, 0);
     if (needed <= 0) return false;
@@ -182,7 +188,7 @@ int run() {
     std::wcout << L"SENTINEL-X | Windows Endpoint Check\n\n"
         << L"This optional read-only check looks at Windows Firewall and Microsoft Defender status.\n"
         << L"It sends your chosen label, Windows release, and those two results over HTTPS to:\n"
-        << L"  https://sentinel-x-demo-2r51.onrender.com\n"
+        << L"  https://secure-scope-demo.onrender.com\n"
         << L"It does not read files, usernames, computer name, IP address, browsing history, or running apps.\n"
         << L"It does not change Windows settings. The submitted report is stored on the demo service.\n\n";
     std::wstring consent = readLine(L"Type YES to agree and run the check (anything else cancels): ");
@@ -215,6 +221,11 @@ int run() {
 }
 
 int wmain() {
-    try { return run(); }
-    catch (...) { std::wcerr << L"The check stopped unexpectedly. No result was confirmed.\n"; return 1; }
+    int result = 1;
+    try { result = run(); }
+    catch (...) { std::wcerr << L"The check stopped unexpectedly. No result was confirmed.\n"; result = 1; }
+    std::wcout << L"\nPress Enter to close this window...";
+    std::wstring ignored;
+    std::getline(std::wcin, ignored);
+    return result;
 }

@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070b12"><title>SENTINEL-X | Global IP Map</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+<style>
+:root{color-scheme:dark;--bg:#070b12;--panel:#0e1723;--line:#223246;--text:#edf4fc;--muted:#91a2b6;--teal:#55ddc8}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 70% -15%,#16434a55,transparent 38%),var(--bg);color:var(--text);font:14px/1.5 Inter,system-ui,sans-serif}
+header{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 28px;gap:12px}
+.brand{font-weight:800;letter-spacing:.1em}.brand span{color:var(--teal)}.actions{display:flex;gap:8px;align-items:center}
+button,a.btn{border:1px solid #34475b;background:#121e2d;color:#c7d6e5;padding:9px 12px;border-radius:8px;font-size:11px;text-decoration:none;cursor:pointer}
+main{max-width:1600px;margin:auto;padding:24px 28px}.hero{display:flex;justify-content:space-between;align-items:end;gap:15px;margin-bottom:16px}.eyebrow{font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:var(--teal);font-weight:800}.hero h1{font-size:27px;margin:5px 0}.hero p{font-size:11px;color:var(--muted);margin:0}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:13px}.stat,.panel{background:linear-gradient(145deg,#111e2d,#0c141f);border:1px solid var(--line);border-radius:12px;padding:14px}.stat label{font-size:9px;color:var(--muted);letter-spacing:.12em}.stat strong{display:block;font-size:23px;margin-top:5px}
+.panel-head{display:flex;justify-content:space-between;gap:12px;align-items:start;margin-bottom:10px}.panel-head h2{font-size:12px;margin:0}.panel-head p{font-size:9px;color:var(--muted);margin:3px 0 0}
+#map{height:min(66vh,680px);min-height:360px;border-radius:9px;background:#101923;overflow:hidden}.leaflet-container{background:#101923}.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:#111e2d;color:#edf4fc}.leaflet-popup-content{font:11px/1.5 system-ui}.leaflet-control-attribution{font-size:8px!important}
+.note{font-size:9px;color:#8395a9;line-height:1.6;margin:12px 2px}.empty{padding:30px;text-align:center;border:1px dashed #2b4053;border-radius:9px;color:#91a2b6;font-size:11px}.empty b{display:block;color:#e1edf8;margin-bottom:5px}.status{font-size:10px;color:#9bb0c5}
+@media(max-width:700px){header{padding:0 13px;height:56px}main{padding:17px 12px}.hero{display:block}.hero h1{font-size:22px}.hero .actions{margin-top:10px}.stats{gap:6px}.stat{padding:10px}.stat strong{font-size:18px}#map{height:58vh;min-height:330px}}
+</style>
+
+<style id="sentinel-glass-ui">
+/* SENTINEL-X glass UI polish — visual layer only; no markup, routes, APIs, or telemetry logic changed. */
+:root{--sx-glass-border:rgba(190,215,245,.17);--sx-glass-shadow:0 16px 42px rgba(0,0,0,.2)}
+html{scroll-behavior:smooth}
+button,a,[role="button"],input,select,textarea{ -webkit-tap-highlight-color:transparent }
+button,a,[role="button"]{transition-timing-function:cubic-bezier(.2,.75,.25,1)}
+@keyframes sentinel-glass-enter{from{opacity:.0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+@media(max-width:700px){.panel,.card,.metric,.stat{backdrop-filter:blur(12px) saturate(135%);-webkit-backdrop-filter:blur(12px) saturate(135%)}}
+
+header,.stat,.panel,.note,.actions button,.actions a{backdrop-filter:blur(18px) saturate(145%);-webkit-backdrop-filter:blur(18px) saturate(145%)} header,.stat,.panel,.note{background-color:rgba(17,29,48,.68);border-color:rgba(180,205,235,.18);box-shadow:0 12px 34px rgba(0,0,0,.2),inset 0 1px rgba(255,255,255,.055)} .actions button,.actions a{transition:transform .22s ease,box-shadow .22s ease} .actions button:hover,.actions a:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(0,0,0,.2)}
+</style>
+</head>
+<body>
+<header><div class="brand"><span>S</span> SENTINEL-X <small style="color:#8496aa;font-size:9px;font-weight:500"> / GLOBAL IP MAP</small></div><div class="actions"><a class="btn" href="/">← Dashboard</a><button id="refresh">↻ Refresh</button></div></header>
+<main>
+ <div class="hero"><div><div class="eyebrow">Geographic security intelligence</div><h1>Global IP map</h1><p>Approximate locations of source IPs observed by your connected websites.</p></div><span class="status" id="status">Loading account telemetry…</span></div>
+ <div class="stats"><article class="stat"><label>GEOLOCATED EVENTS</label><strong id="located">—</strong></article><article class="stat"><label>UNIQUE MAPPED IPs</label><strong id="ips">—</strong></article><article class="stat"><label>EVENTS WITHOUT LOCATION</label><strong id="unmapped">—</strong></article></div>
+ <section class="panel"><div class="panel-head"><div><h2>Observed visitor locations</h2><p>Each marker represents approximate IP geolocation from your own collected telemetry.</p></div><span class="status" id="updated">—</span></div><div id="map"></div><div id="empty" class="empty" style="display:none;margin-top:10px"><b>No mappable IP locations yet</b>Connect a website, receive real visitor events, and configure the offline GeoLite2 City database on the SENTINEL-X server.</div></section>
+ <p class="note">Privacy and accuracy: locations are approximate city/region-level estimates, not live GPS or a person's exact address. VPNs, proxies, carrier networks and shared IPs can produce inaccurate results. Private, loopback and reserved IPs are not mapped. Visitor IP addresses are looked up locally using the optional GeoLite2 City database; they are not sent to the map-tile provider. Map tiles are loaded from OpenStreetMap, which receives the browser's ordinary tile requests.</p>
+</main>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+<script>
+if(typeof L==='undefined'){
+ document.getElementById('status').textContent='Map library could not load. Check the network connection or CDN access, then refresh.';
+ document.getElementById('empty').style.display='block';
+ document.getElementById('empty').innerHTML='<b>Map library unavailable</b>The map display could not start because the map library did not load. Check your connection and refresh.';
+ throw new Error('Leaflet map library unavailable');
+}
+const map=L.map('map',{worldCopyJump:false,zoomAnimation:false,fadeAnimation:false}).setView([20,0],2);
+const tiles=L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:10,attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'});
+tiles.on('tileerror',()=>{document.getElementById('status').textContent='Map tiles unavailable. Check access to OpenStreetMap tiles.';});
+tiles.addTo(map);
+const layer=L.layerGroup().addTo(map);
+let mapHasAutoFramed=false;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function refresh(){
+ const status=document.getElementById('status');status.textContent='Refreshing…';
+ try{
+  const r=await fetch('/api/website-analytics',{headers:{'Accept':'application/json'},cache:'no-store'});
+  const d=await r.json();if(r.status===401){location.replace('/account.html');return;}if(!r.ok)throw new Error(d.error||'Could not load telemetry.');
+  const events=d.recent_events||[],located=events.filter(e=>Number.isFinite(Number(e.latitude))&&Number.isFinite(Number(e.longitude))&&e.latitude!==null&&e.longitude!==null);
+  const unique=new Set(located.map(e=>e.ip_address));document.getElementById('located').textContent=located.length;document.getElementById('ips').textContent=unique.size;document.getElementById('unmapped').textContent=events.length-located.length;
+  layer.clearLayers();located.forEach(e=>{
+   const marker=L.circleMarker([Number(e.latitude),Number(e.longitude)],{radius:e.event_type==='login_failure'?8:6,color:e.event_type==='login_failure'?'#ff7888':'#55ddc8',weight:2,fillOpacity:.72});
+   marker.bindPopup('<b>'+esc(e.city||e.region||e.country||'Approximate location')+'</b><br>'+esc(e.country||'')+'<br>IP: '+esc(e.ip_address)+'<br>Event: '+esc(e.event_type.replaceAll('_',' '))+'<br>Device: '+esc(e.device_type)+' · '+esc(e.operating_system)+'<br>'+esc(new Date(e.created_at).toLocaleString()));
+   marker.addTo(layer);
+  });
+  document.getElementById('empty').style.display=located.length?'none':'block';
+  document.getElementById('updated').textContent='Updated '+new Date().toLocaleTimeString();
+  status.textContent='Account telemetry loaded · '+events.length+' recent events';
+ }catch(e){status.textContent=e.message;}
+}
+document.getElementById('refresh').addEventListener('click',refresh);refresh();setInterval(refresh,30000);
+</script>
+</body></html>

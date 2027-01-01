@@ -6,6 +6,14 @@ Sign up and sign in at the SENTINEL-X account page. Passwords are stored as salt
 
 The Render Blueprint uses PostgreSQL for account and session records. The free Render database expires after 30 days.
 
+## Website monitoring (new foundation)
+
+Open **Website monitoring** from the main dashboard. Register a website that you own or are authorized to administer by entering its name and origin (for example, `https://portal.example.com`). SENTINEL-X generates a small browser integration snippet. Add it to pages on that site to send page-view events to the central dashboard.
+
+The first integration records the public IP observed by SENTINEL-X, browser user-agent, inferred device category, operating system and browser, page path, referrer, and UTC time. Data is separated by the account that registered the site and retained for up to 30 days. The collector checks the registered origin and site token and applies a basic rate limit.
+
+The generated browser token is a **publishable site identifier, not a secret**. Do not use it for privileged API actions. This first browser integration records page views only; it does not prove a person's identity, capture precise location, or collect login outcomes. Login events require a future trusted server-side integration. IP geolocation, server monitoring, network-device integrations, and continuous endpoint monitoring are not implemented in this release.
+
 ## Start the app
 
 1. Make sure Python 3 is installed.
@@ -29,13 +37,15 @@ The app uses only Python's built-in libraries. It does not need `pip install` or
 2. Choose a project folder, or run the built-in fictional sample scan first.
 3. Review each potential finding, its file and line, why it matched, and the suggested fix.
 
-The browser reads selected text files and sends their contents to the SENTINEL-X server for analysis. When you run `start.bat`, that server is on your own laptop; when you use a hosted deployment, the selected file contents are sent to that hosted server. Do not scan private, confidential, or real credential-bearing code on a hosted demo. The scanner does not save source contents as project files, execute project code, or install packages. It applies explainable pattern checks for possible secrets, risky settings, dependency version drift, CI workflow permissions and action pins, token verification, object authorization review, possible server-side requests, dynamic execution, prompt/tool workflow patterns, and detailed exception output. The scan is a heuristic aid: inspect the code yourself, and do not treat a clean result as proof of security.
+The browser reads selected text files and sends their contents to the SENTINEL-X server for analysis. When you run `start.bat`, that server is on your own laptop; when you use a hosted deployment, the selected file contents are sent to that hosted server. The server does not save submitted source contents as project files, but the contents leave your device during the request. Do not scan confidential, private, or credential-bearing code on a hosted demo. The scanner does not execute project code or install packages. It applies explainable pattern checks for possible secrets, risky settings, dependency version drift, CI workflow permissions and action pins, token verification, object authorization review, possible server-side requests, dynamic execution, prompt/tool workflow patterns, and detailed exception output. The scan is a heuristic aid: inspect the code yourself, and do not treat a clean result as proof of security.
 
 ## Optional Windows laptop app
 
-Open **Endpoint checks** on the online dashboard and download the Windows 10/11 (64-bit) ZIP. Extract it and run `SENTINEL-X-Endpoint-Check.exe`. The app explains its data use, asks the laptop owner to type `YES`, asks for a device label and the demo access key, then submits one report over HTTPS. No administrator access or installation is needed.
+Open **Endpoint checks** on the online dashboard and select **Download for Windows**. This downloads the Windows 10/11 (64-bit, x64) ZIP from the same hosted website. On Windows, right-click the ZIP and choose **Extract All**, open the extracted folder, and read `README-WINDOWS.txt` and `RELEASE-INFO.txt` before running `SENTINEL-X-Endpoint-Check.exe`. The package also includes the matching C++ source (`SENTINEL-X-Endpoint-Check.cpp`) and `SHA256SUMS.txt` so the executable can be inspected and its SHA-256 hash checked. Read the companion's on-screen privacy notice. Type `YES` only if you agree; otherwise the app cancels without running the check or sending a report. If you agree, enter a device label and the demo access key when prompted. The companion submits one report over HTTPS. It does not require installation or administrator access.
 
-The C++ app reads only Windows Firewall profile status and Microsoft Defender real-time protection status. It sends those two results, the chosen label, and the Windows release. It does not collect files, user/computer names, IP addresses, browsing history, or running apps, and it does not change settings. `Unknown` means Windows did not provide a usable result. This is an educational check, not a full audit or production endpoint protection tool. Reports are stored on the online demo and may be visible to other people using the same demo access key; the free service may reset its data after a restart. The executable is unsigned; its C++ source is public in this repository for review.
+**Before running it:** the executable is unsigned, so Windows may show an unknown-publisher warning. This is an educational prototype, not antivirus or endpoint-protection software. Review `endpoint_app.cpp` in this repository and run the executable only if you trust the source. Do not run it on a work- or school-managed device without the owner's/administrator's approval.
+
+The C++ app reads only Windows Firewall profile status and Microsoft Defender real-time protection status. It sends those two results, the chosen label, and the Windows release to the primary SENTINEL-X website at https://secure-scope-demo.onrender.com. It does not collect files, user/computer names, IP addresses, browsing history, or running apps, and it does not change settings. `Unknown` means Windows did not provide a usable result. This is an educational check, not a full audit or production endpoint protection tool. Reports are stored on the online demo and may be visible to other people using the same demo access key; the free service may reset its data after a restart. The executable is unsigned; its C++ source is public in this repository for review.
 
 ## Safety and scope
 
@@ -50,4 +60,4 @@ Run the unit tests from the repository folder:
 python -m unittest discover -s tests -v
 ```
 
-GitHub Actions runs the same test command for pushes to the development branch and pull requests targeting `main`. These tests cover the sample rule input validation and the custom-incident reset regression; they are not a penetration test or a production-readiness certification.
+GitHub Actions runs the unit and PostgreSQL integration tests for changes targeting `main`. The regression tests cover strict JSON boolean validation and safe removal of custom incidents while preserving detached event history. These tests are not a penetration test or a production-readiness certification.

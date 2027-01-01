@@ -116,7 +116,7 @@ button,a,[role="button"]{transition-timing-function:cubic-bezier(.2,.75,.25,1)}
 
 .card,.demo-chip,.check,.tabs,.notice,.feedback,.submit,.back{backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%)} .card{background:rgba(14,24,42,.68);border-color:rgba(190,215,245,.2);box-shadow:0 22px 65px rgba(0,0,0,.28),inset 0 1px rgba(255,255,255,.08)} .tabs,.demo-chip,.check{background:rgba(255,255,255,.045);border-color:rgba(190,215,245,.15)} .field input{background:rgba(4,12,24,.48);border-color:rgba(190,215,245,.18);transition:border-color .2s ease,box-shadow .2s ease,background .2s ease} .field input:focus{background:rgba(4,12,24,.68);box-shadow:0 0 0 3px rgba(90,160,255,.12)} .submit,.back{transition:transform .22s ease,box-shadow .22s ease} .submit:hover,.back:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(0,0,0,.22)}
 </style>
-<style>.project-links{display:flex;flex-wrap:wrap;gap:18px;margin-top:20px}.project-links a{color:#e8c99b;text-decoration:none;font-size:12px;border-bottom:1px solid #a8794f;padding-bottom:3px}.project-links a:hover{color:#fff2d9;border-color:#fff2d9}</style>
+<style>.project-links{display:flex;flex-wrap:wrap;gap:18px;margin-top:20px}.project-links a{color:#e8c99b;text-decoration:none;font-size:12px;border-bottom:1px solid #a8794f;padding-bottom:3px}.project-links a:hover{color:#fff2d9;border-color:#fff2d9}.forgot-link{display:block;margin:10px 0 0 auto;padding:0;border:0;background:none;color:#a9c9ef;font-size:12px;cursor:pointer}.forgot-link:hover{color:#fff;text-decoration:underline}</style>
 </head>
 <body>
 <div class="wallpaper" aria-hidden="true"><canvas id="ambientCanvas"></canvas><svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" role="presentation"><defs>
@@ -144,8 +144,8 @@ button,a,[role="button"]{transition-timing-function:cubic-bezier(.2,.75,.25,1)}
 <main class="layout">
 <section class="intro"><div class="eyebrow">Security operations workspace</div><h1>One place to review security signals.</h1><p>Sign in to your SENTINEL-X workspace, or create an account to get started.</p><ul class="points"><li><span class="check">✓</span>Review alerts and investigation notes</li><li><span class="check">✓</span>Track security alerts in your operations workspace</li><li><span class="check">✓</span>Keep your team’s work in one workspace</li></ul><span class="demo-chip">ACCOUNT ACCESS</span><div class="project-links"><a href="showcase.html">Explore the project</a><a href="https://github.com/Kalai-Selvan-J/Sentinel-X" target="_blank" rel="noopener noreferrer">View source on GitHub ↗</a></div></section>
 <section class="card" aria-labelledby="formTitle"><div class="tabs" role="tablist" aria-label="Account action"><button type="button" id="loginTab" role="tab" aria-selected="true">Sign in</button><button type="button" id="createTab" role="tab" aria-selected="false">Create account</button></div><h2 id="formTitle">Welcome back</h2><p class="subtitle" id="formSubtitle">Enter your details to continue to SENTINEL-X.</p>
-<form id="accountForm"><div class="field hidden" id="nameField"><label for="fullName">Your name</label><input id="fullName" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Alex Kumar"></div><div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required></div><div class="field"><label for="password">Password</label><div class="password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="At least 12 characters" required><button class="show" type="button" id="showPassword" aria-label="Show password">Show</button></div></div><div class="field hidden" id="confirmField"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="Re-enter your password"></div><button class="submit" type="submit" id="submitButton">Sign in</button><p class="feedback" id="feedback" role="status" aria-live="polite"></p></form>
-<div class="notice"><b>Account safety:</b> Use a unique password. Passwords are protected before storage. This student project has no email verification, password reset, or multi-factor sign-in; don’t use it for sensitive information.</div><p class="fineprint">SENTINEL-X student project · account access</p></section>
+<form id="accountForm"><div class="field hidden" id="nameField"><label for="fullName">Your name</label><input id="fullName" name="name" type="text" autocomplete="name" maxlength="80" placeholder="e.g. Alex Kumar"></div><div class="field"><label for="email">Email address</label><input id="email" name="email" type="email" autocomplete="email" maxlength="254" placeholder="you@example.com" required></div><div class="field"><label for="password">Password</label><div class="password-wrap"><input id="password" name="password" type="password" autocomplete="current-password" minlength="12" maxlength="128" placeholder="At least 12 characters" required><button class="show" type="button" id="showPassword" aria-label="Show password">Show</button></div></div><div class="field hidden" id="confirmField"><label for="confirmPassword">Confirm password</label><input id="confirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="128" placeholder="Re-enter your password"></div><button class="submit" type="submit" id="submitButton">Sign in</button><button class="forgot-link" type="button" id="forgotPassword">Forgot password?</button><p class="feedback" id="feedback" role="status" aria-live="polite"></p></form>
+<div class="notice"><b>Account safety:</b> Passwords are protected before storage. Recovery links expire after 30 minutes and can be used once. Use a unique password and never share a reset link.</div><p class="fineprint">SENTINEL-X student project · account access</p></section>
 </main>
 <script>
 (()=>{const canvas=document.getElementById('ambientCanvas');if(!canvas||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const gl=canvas.getContext('webgl',{alpha:true,antialias:false,powerPreference:'high-performance'});if(!gl)return;
@@ -159,8 +159,64 @@ document.addEventListener('visibilitychange',()=>{visible=!document.hidden});req
 })();
 </script>
 <script>
-(()=>{const loginTab=document.getElementById('loginTab'),createTab=document.getElementById('createTab'),nameField=document.getElementById('nameField'),confirmField=document.getElementById('confirmField'),password=document.getElementById('password'),confirmPassword=document.getElementById('confirmPassword'),title=document.getElementById('formTitle'),subtitle=document.getElementById('formSubtitle'),submit=document.getElementById('submitButton'),feedback=document.getElementById('feedback'),form=document.getElementById('accountForm');let mode='login';function setMode(next){mode=next;const creating=mode==='create';loginTab.setAttribute('aria-selected',String(!creating));createTab.setAttribute('aria-selected',String(creating));nameField.classList.toggle('hidden',!creating);confirmField.classList.toggle('hidden',!creating);document.getElementById('fullName').required=creating;confirmPassword.required=creating;title.textContent=creating?'Create your account':'Welcome back';subtitle.textContent=creating?'Set up your SENTINEL-X workspace access.':'Enter your details to continue to SENTINEL-X.';submit.textContent=creating?'Create account':'Sign in';password.autocomplete=creating?'new-password':'current-password';feedback.textContent='';}loginTab.addEventListener('click',()=>setMode('login'));createTab.addEventListener('click',()=>setMode('create'));document.getElementById('showPassword').addEventListener('click',event=>{const visible=password.type==='password';password.type=visible?'text':'password';event.currentTarget.textContent=visible?'Hide':'Show';event.currentTarget.setAttribute('aria-label',visible?'Hide password':'Show password');});form.addEventListener('submit',async event=>{event.preventDefault();if(!form.reportValidity())return;if(mode==='create'&&password.value!==confirmPassword.value){feedback.textContent='The passwords do not match.';confirmPassword.focus();return;}submit.disabled=true;feedback.textContent=mode==='create'?'Creating your account…':'Signing you in…';try{const response=await fetch('/api/auth/'+(mode==='create'?'register':'login'),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:document.getElementById('fullName').value,email:document.getElementById('email').value,password:password.value})});const result=await response.json();if(!response.ok)throw new Error(result.error||'Account request failed.');location.replace('/index.html');}catch(error){feedback.textContent=error.message||'Could not reach the account service. Make sure SENTINEL-X is running.';submit.disabled=false;}});fetch('/api/auth/session').then(r=>r.json()).then(s=>{if(s.authenticated)location.replace('/index.html');}).catch(()=>{});})();
-</script>
+(()=>{
+const loginTab=document.getElementById('loginTab'),createTab=document.getElementById('createTab'),tabs=document.querySelector('.tabs'),nameField=document.getElementById('nameField'),confirmField=document.getElementById('confirmField'),password=document.getElementById('password'),confirmPassword=document.getElementById('confirmPassword'),title=document.getElementById('formTitle'),subtitle=document.getElementById('formSubtitle'),submit=document.getElementById('submitButton'),feedback=document.getElementById('feedback'),form=document.getElementById('accountForm'),forgot=document.getElementById('forgotPassword'),token=new URLSearchParams(location.search).get('reset_token');
+let mode='login';
+function setMode(next){
+ mode=next;const creating=mode==='create',resetting=mode==='reset';
+ tabs.classList.toggle('hidden',resetting);
+ nameField.classList.toggle('hidden',!creating);
+ confirmField.classList.toggle('hidden',!(creating||resetting));
+ document.getElementById('fullName').required=creating;
+ confirmPassword.required=creating||resetting;
+ document.querySelector('label[for="confirmPassword"]').textContent=resetting?'Confirm new password':'Confirm password';
+ title.textContent=creating?'Create your account':resetting?'Choose a new password':'Welcome back';
+ subtitle.textContent=creating?'Set up your SENTINEL-X workspace access.':resetting?'Choose a new password for your SENTINEL-X account.':'Enter your details to continue to SENTINEL-X.';
+ submit.textContent=creating?'Create account':resetting?'Reset password':'Sign in';
+ password.autocomplete=(creating||resetting)?'new-password':'current-password';
+ password.placeholder=(creating||resetting)?'At least 12 characters':'Your password';
+ forgot.classList.toggle('hidden',creating||resetting);
+ feedback.textContent='';
+}
+loginTab.addEventListener('click',()=>setMode('login'));
+createTab.addEventListener('click',()=>setMode('create'));
+document.getElementById('showPassword').addEventListener('click',event=>{
+ const visible=password.type==='password';password.type=visible?'text':'password';
+ event.currentTarget.textContent=visible?'Hide':'Show';
+ event.currentTarget.setAttribute('aria-label',visible?'Hide password':'Show password');
+});
+forgot.addEventListener('click',async()=>{
+ const email=document.getElementById('email').value.trim();
+ if(!email){feedback.textContent='Enter your account email address first.';document.getElementById('email').focus();return;}
+ if(!document.getElementById('email').reportValidity())return;
+ forgot.disabled=true;feedback.textContent='Requesting a secure recovery link…';
+ try{
+  const response=await fetch('/api/auth/reset-request',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({email})});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||'Could not request a reset link.');
+  feedback.textContent=result.message||'If an account exists for that address, a reset link has been sent.';
+ }catch(error){feedback.textContent=error.message||'Password recovery is unavailable right now.';}
+ finally{forgot.disabled=false;}
+});
+form.addEventListener('submit',async event=>{
+ event.preventDefault();if(!form.reportValidity())return;
+ if((mode==='create'||mode==='reset')&&password.value!==confirmPassword.value){feedback.textContent='The passwords do not match.';confirmPassword.focus();return;}
+ submit.disabled=true;feedback.textContent=mode==='create'?'Creating your account…':mode==='reset'?'Updating your password…':'Signing you in…';
+ try{
+  const endpoint=mode==='create'?'/api/auth/register':mode==='reset'?'/api/auth/reset-confirm':'/api/auth/login';
+  const body=mode==='create'?{name:document.getElementById('fullName').value,email:document.getElementById('email').value,password:password.value}:mode==='reset'?{token,password:password.value}:{email:document.getElementById('email').value,password:password.value};
+  const response=await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+  const result=await response.json();if(!response.ok)throw new Error(result.error||'Account request failed.');
+  if(mode==='reset'){
+   history.replaceState(null,'',location.pathname);password.value='';confirmPassword.value='';
+   setMode('login');feedback.textContent='Password updated successfully. Sign in with your new password.';
+   submit.disabled=false;return;
+  }
+  location.replace('/index.html');
+ }catch(error){feedback.textContent=error.message||'Could not reach the account service. Make sure SENTINEL-X is running.';submit.disabled=false;}
+});
+if(token){setMode('reset');document.getElementById('email').required=false;document.getElementById('email').parentElement.classList.add('hidden');}
+else{fetch('/api/auth/session').then(r=>r.json()).then(s=>{if(s.authenticated)location.replace('/index.html');}).catch(()=>{});}
+})();</script>
 </body>
 </html>
 

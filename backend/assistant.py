@@ -131,7 +131,7 @@ def _copy(snapshot, category, user_name):
         generated = None
     if generated:
         body = generated.rstrip() + (
-            "\\n\\nNote: Workspace entries may include seeded demonstration data. "
+            "\n\nNote: Workspace entries may include seeded demonstration data. "
             "Verify all information in SENTINEL-X before taking action."
         )
     return subject, body, ("openai" if generated else "rules")

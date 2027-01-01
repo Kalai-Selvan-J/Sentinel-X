@@ -50,3 +50,14 @@ The C++ app reads only Windows Firewall profile status and Microsoft Defender re
 ## Safety and scope
 
 This is a defensive demonstration. When started with `start.bat`, the service binds only to `127.0.0.1` on your own computer. For online hosting, see [DEPLOYMENT.md](DEPLOYMENT.md). The optional Windows companion sends only the disclosed, read-only security summary after affirmative consent. It does not scan networks or perform automatic containment. Scores and scenario results are illustrative, not validated security predictions.
+
+
+## Developer tests
+
+Run the unit tests from the repository folder:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+GitHub Actions runs the unit and PostgreSQL integration tests for changes targeting `main`. The regression tests cover strict JSON boolean validation and safe removal of custom incidents while preserving detached event history. These tests are not a penetration test or a production-readiness certification.

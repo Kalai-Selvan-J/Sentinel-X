@@ -67,3 +67,34 @@ def send_password_reset(to_email, display_name, token):
             smtp.ehlo()
             smtp.login(username, password)
             smtp.send_message(message)
+
+
+def send_notification(to_email, subject, body):
+    """Send a plain-text user notification through the configured SMTP account."""
+    if not is_configured():
+        raise RuntimeError("Email delivery is not configured.")
+    if not isinstance(to_email, str) or len(to_email) > 254 or "@" not in to_email:
+        raise ValueError("A valid recipient email is required.")
+    if not isinstance(subject, str) or not subject.strip() or len(subject) > 180:
+        raise ValueError("Email subject must contain 1–180 characters.")
+    if not isinstance(body, str) or not body.strip() or len(body) > 8000:
+        raise ValueError("Email body must contain 1–8,000 characters.")
+    message = EmailMessage()
+    message["Subject"] = subject.strip()
+    message["From"] = os.environ["SMTP_FROM"].strip()
+    message["To"] = to_email
+    message.set_content(body)
+    host = os.environ["SMTP_HOST"].strip()
+    port = int(os.environ["SMTP_PORT"])
+    context = ssl.create_default_context()
+    if port == 465:
+        with smtplib.SMTP_SSL(host, port, timeout=15, context=context) as smtp:
+            smtp.login(os.environ["SMTP_USERNAME"], os.environ["SMTP_PASSWORD"])
+            smtp.send_message(message)
+    else:
+        with smtplib.SMTP(host, port, timeout=15) as smtp:
+            smtp.ehlo()
+            smtp.starttls(context=context)
+            smtp.ehlo()
+            smtp.login(os.environ["SMTP_USERNAME"], os.environ["SMTP_PASSWORD"])
+            smtp.send_message(message)

@@ -353,7 +353,7 @@ class Handler(SimpleHTTPRequestHandler):
 
             if path == "/api/auth/reset-request":
                 email = auth_store.normalize_email(payload.get("email", ""))
-                if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", email) or len(email) > 254:
+                if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 254:
                     return self._json(400, {"error": "Enter a valid email address."})
                 if not mailer.is_configured():
                     return self._json(503, {"error": "Password recovery email is not configured yet. Please contact the project administrator."})
@@ -397,7 +397,7 @@ class Handler(SimpleHTTPRequestHandler):
                                   {"Set-Cookie": self._cookie_header(token, expires)})
 
             email = auth_store.normalize_email(payload.get("email", ""))
-            if not re.fullmatch(r"[^\\s@]+@[^\\s@]+\\.[^\\s@]+", email) or len(email) > 254:
+            if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 254:
                 return self._json(400, {"error": "Enter a valid email address."})
             if path == "/api/auth/register":
                 name = str(payload.get("name", "")).strip()

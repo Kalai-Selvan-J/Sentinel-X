@@ -130,7 +130,10 @@ def _copy(snapshot, category, user_name):
         # An unavailable model must not prevent a safe local summary from being drafted.
         generated = None
     if generated:
-        body = generated
+        body = generated.rstrip() + (
+            "\\n\\nNote: Workspace entries may include seeded demonstration data. "
+            "Verify all information in SENTINEL-X before taking action."
+        )
     return subject, body, ("openai" if generated else "rules")
 
 

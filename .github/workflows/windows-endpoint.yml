@@ -71,6 +71,15 @@ jobs:
           "$exeHash *SENTINEL-X-Endpoint-Check.exe" | Set-Content -Encoding ASCII dist\SHA256SUMS.txt
           New-Item -ItemType Directory -Force -Path downloads | Out-Null
           Compress-Archive -Path dist\* -DestinationPath downloads\SENTINEL-X-Endpoint-Check-Windows-x64.zip -Force
+          $verify = Join-Path $env:RUNNER_TEMP 'sentinel-package-check'
+          Expand-Archive -Path downloads\SENTINEL-X-Endpoint-Check-Windows-x64.zip -DestinationPath $verify -Force
+          $required = @('SENTINEL-X-Endpoint-Check.exe','SENTINEL-X-Endpoint-Check.cpp','README-WINDOWS.txt','RELEASE-INFO.txt','SHA256SUMS.txt')
+          foreach ($file in $required) {
+            if (-not (Test-Path (Join-Path $verify $file))) { throw "Package is missing required file: $file" }
+          }
+          $actualHash = (Get-FileHash (Join-Path $verify 'SENTINEL-X-Endpoint-Check.exe') -Algorithm SHA256).Hash.ToLower()
+          if (-not (Select-String -Path (Join-Path $verify 'SHA256SUMS.txt') -Pattern $actualHash -Quiet)) { throw 'Executable checksum verification failed.' }
+          Write-Host 'Windows ZIP contents and executable SHA-256 verified.'
       - name: Upload built ZIP
         uses: actions/upload-artifact@v4
         with:

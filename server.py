@@ -193,7 +193,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", str(len(content)))
             self.send_header("Content-Disposition", 'attachment; filename="SENTINEL-X-Endpoint-Check-Windows-x64.zip"')
             self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Cache-Control", "public, max-age=300")
+            # The download is versioned by the deployed repository state; avoid stale browser/proxy ZIP copies.
+            self.send_header("Cache-Control", "no-store, no-cache, must-revalidate")
+            self.send_header("Pragma", "no-cache")
             self.end_headers()
             self.wfile.write(content)
             return

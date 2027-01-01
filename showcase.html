@@ -3,6 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<script>
+/* Keep shared presentation links clean when a chat/referral tag is appended. */
+(function () {
+  try {
+    const url = new URL(window.location.href);
+    if (url.searchParams.get("utm_source") === "chatgpt.com") {
+      url.searchParams.delete("utm_source");
+      const query = url.searchParams.toString();
+      window.history.replaceState(
+        null,
+        "",
+        url.pathname + (query ? "?" + query : "") + url.hash
+      );
+    }
+  } catch (_) {}
+})();
+</script>
 <meta name="theme-color" content="#08111f">
 <meta name="description" content="SENTINEL-X is a student-built defensive security operations prototype for website telemetry, alert investigation, software checks and consent-based Windows security status reporting.">
 <title>SENTINEL-X | Project overview</title>

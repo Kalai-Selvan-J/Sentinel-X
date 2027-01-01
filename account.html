@@ -208,6 +208,7 @@ form.addEventListener('submit',async event=>{
   const result=await response.json();if(!response.ok)throw new Error(result.error||'Account request failed.');
   if(mode==='reset'){
    history.replaceState(null,'',location.pathname);password.value='';confirmPassword.value='';
+   document.getElementById('email').parentElement.classList.remove('hidden');document.getElementById('email').required=true;
    setMode('login');feedback.textContent='Password updated successfully. Sign in with your new password.';
    submit.disabled=false;return;
   }

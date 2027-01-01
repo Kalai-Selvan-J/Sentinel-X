@@ -40,7 +40,7 @@ class Handler(SimpleHTTPRequestHandler):
     def log_message(self, fmt, *args):
         # Do not log request bodies, account identifiers, or password-reset tokens.
         message = fmt % args
-        message = re.sub(r"(/account\\.html)\\?reset_token=[^&\\s]+", r"\\1?[reset-token-redacted]", message)
+        message = re.sub(r"(/account\.html)\?reset_token=[^&\s]+", r"\1?[reset-token-redacted]", message)
         print("[http] " + message)
 
     def _json(self, code, data, extra_headers=None):

@@ -57,7 +57,7 @@ std::wstring quoteArg(const std::wstring& arg) {
 
 bool runReadOnlyWindowsChecks(std::wstring& firewall, std::wstring& defender, std::wstring& version) {
     const std::wstring script =
-        L"$ErrorActionPreference='Stop'; $fw='unknown'; try { $p=@(Get-NetFirewallProfile -ErrorAction Stop); "
+        L"[Console]::OutputEncoding=[System.Text.UTF8Encoding]::new($false); $ErrorActionPreference='Stop'; $fw='unknown'; try { $p=@(Get-NetFirewallProfile -ErrorAction Stop); "
         L"$off=@($p | Where-Object { $_.Enabled -eq $false }).Count; if ($p.Count -ge 3 -and $off -eq 0) { $fw='enabled' } "
         L"elseif ($off -gt 0) { $fw='disabled' } } catch {}; $av='unknown'; try { $d=Get-MpComputerStatus -ErrorAction Stop; "
         L"if ($d.AMServiceEnabled -and $d.AntivirusEnabled -and $d.RealTimeProtectionEnabled) { $av='enabled' } "
@@ -81,18 +81,24 @@ bool runReadOnlyWindowsChecks(std::wstring& firewall, std::wstring& defender, st
     CloseHandle(writePipe);
     if (!started) { CloseHandle(readPipe); return false; }
 
+    // Bound the PowerShell check. Do not wait on the output pipe first: a stuck child
+    // would otherwise keep the pipe open and make the read loop wait indefinitely.
+    DWORD waitResult = WaitForSingleObject(process.hProcess, 15000);
+    if (waitResult == WAIT_TIMEOUT) {
+        TerminateProcess(process.hProcess, 1);
+        WaitForSingleObject(process.hProcess, 2000);
+    }
     std::string output;
     char buffer[512];
     DWORD read = 0;
     while (ReadFile(readPipe, buffer, sizeof(buffer), &read, nullptr) && read)
         output.append(buffer, read);
     CloseHandle(readPipe);
-    WaitForSingleObject(process.hProcess, 15000);
     DWORD exitCode = 1;
     GetExitCodeProcess(process.hProcess, &exitCode);
     CloseHandle(process.hThread);
     CloseHandle(process.hProcess);
-    if (exitCode != 0) return false;
+    if (waitResult != WAIT_OBJECT_0 || exitCode != 0) return false;
 
     int needed = MultiByteToWideChar(CP_UTF8, 0, output.data(), static_cast<int>(output.size()), nullptr, 0);
     if (needed <= 0) return false;

@@ -13,7 +13,7 @@ import threading
 import time
 import webbrowser
 
-from backend import engine, storage, auth_store, telemetry, mailer
+from backend import engine, storage, auth_store, telemetry, mailer, assistant
 
 ROOT = Path(__file__).resolve().parent
 IS_HOSTED = bool(os.environ.get("PORT"))
@@ -146,8 +146,7 @@ class Handler(SimpleHTTPRequestHandler):
                 _telemetry_rate[key] = recent
                 return False
             recent.append(now)
-            _telemetry_rate[key] = recent
-            return True
+            _telemetry_rate[key] = recent            return True
 
     def do_OPTIONS(self):
         if urlparse(self.path).path != "/api/website-events":
@@ -176,7 +175,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/auth/session":
             user = self._current_user()
             return self._json(200, {"authenticated": bool(user), "user": user})
-        if path in {"/index.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html", "/change-password.html"} and not self._current_user():
+        if path in {"/index.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html", "/change-password.html", "/ai-assistant.html"} and not self._current_user():
             return self._redirect_to_account()
         if path.startswith("/api/") and not self._authorized():
             return
@@ -188,6 +187,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(200, {"sites": telemetry.list_sites(self._current_user()["id"])})
         if path == "/api/website-analytics":
             return self._json(200, telemetry.dashboard(self._current_user()["id"]))
+        if path == "/api/assistant/overview":
+            return self._json(200, assistant.overview(self._current_user()))
         # Serve only the reviewed Windows companion at one fixed download path.
         # Do not expose arbitrary files under /downloads.
         if path == "/downloads/SENTINEL-X-Endpoint-Check-Windows-x64.zip":
@@ -209,7 +210,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         # Serve only the intended web pages. Never expose Python source, databases,
         # configuration, or project notes through SimpleHTTPRequestHandler.
-        if path not in {"/", "/index.html", "/account.html", "/change-password.html", "/showcase.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html"}:
+        if path not in {"/", "/index.html", "/account.html", "/change-password.html", "/showcase.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html", "/ai-assistant.html"}:
             self.send_error(404, "Not found")
             return
         return super().do_GET()
@@ -279,6 +280,18 @@ class Handler(SimpleHTTPRequestHandler):
                 hmac.compare_digest(self.headers.get("Authorization", ""), "Bearer " + ACCESS_KEY)):
             return self._json(403, {"error": "This request came from an unexpected website."})
         try:
+            if path == "/api/assistant/settings":
+                payload = self._body(max_size=4096)
+                return self._json(200, {"settings": assistant.set_mode(self._current_user()["id"], payload.get("mode"))})
+            if path == "/api/assistant/drafts":
+                payload = self._body(max_size=4096)
+                result = assistant.create_draft(self._current_user(), payload.get("category"), payload.get("mode"))
+                return self._json(201, result)
+            if path == "/api/assistant/send":
+                payload = self._body(max_size=4096)
+                result = assistant.send_draft(self._current_user(), str(payload.get("draft_id", "")),
+                                              approve=payload.get("approve") is True)
+                return self._json(200, result)
             if path == "/api/demo-auth-event":
                 payload = self._body(max_size=4096)
                 event_type = payload.get("event_type")
@@ -296,8 +309,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(201, {"ok": True, "event_type": event_type,
                     "received_at": result["received_at"], "simulated": True})
             if path == "/api/sites":
-                payload = self._body(max_size=8192)
-                site = telemetry.register_site(self._current_user()["id"], payload.get("name"), payload.get("origin"))
+                payload = self._body(max_size=8192)                site = telemetry.register_site(self._current_user()["id"], payload.get("name"), payload.get("origin"))
                 return self._json(201, site)
             if path == "/api/block-requests/review":
                 payload = self._body(max_size=4096)
@@ -439,6 +451,7 @@ def main():
     storage.initialize()
     auth_store.initialize()
     telemetry.initialize()
+    assistant.initialize()
     url = f"http://127.0.0.1:{PORT}/account.html"
     server = ThreadingHTTPServer((HOST, PORT), Handler)
     print("=" * 58)
@@ -457,6 +470,4 @@ def main():
         server.server_close()
 
 
-if __name__ == "__main__":
-    main()
-
+if __name__ == "__main__":    main()

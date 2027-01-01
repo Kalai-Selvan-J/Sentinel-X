@@ -146,7 +146,8 @@ class Handler(SimpleHTTPRequestHandler):
                 _telemetry_rate[key] = recent
                 return False
             recent.append(now)
-            _telemetry_rate[key] = recent            return True
+            _telemetry_rate[key] = recent
+            return True
 
     def do_OPTIONS(self):
         if urlparse(self.path).path != "/api/website-events":
@@ -309,7 +310,8 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(201, {"ok": True, "event_type": event_type,
                     "received_at": result["received_at"], "simulated": True})
             if path == "/api/sites":
-                payload = self._body(max_size=8192)                site = telemetry.register_site(self._current_user()["id"], payload.get("name"), payload.get("origin"))
+                payload = self._body(max_size=8192)
+                site = telemetry.register_site(self._current_user()["id"], payload.get("name"), payload.get("origin"))
                 return self._json(201, site)
             if path == "/api/block-requests/review":
                 payload = self._body(max_size=4096)
@@ -352,6 +354,8 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(404, {"error": str(exc).strip("'")})
         except (ValueError, json.JSONDecodeError) as exc:
             return self._json(400, {"error": str(exc)})
+        except RuntimeError as exc:
+            return self._json(503, {"error": str(exc)})
         except Exception as exc:
             print(f"[error] {type(exc).__name__}: {exc}")
             return self._json(500, {"error": "Secure-Scope could not complete that action."})
@@ -470,4 +474,6 @@ def main():
         server.server_close()
 
 
-if __name__ == "__main__":    main()
+if __name__ == "__main__":
+    main()
+

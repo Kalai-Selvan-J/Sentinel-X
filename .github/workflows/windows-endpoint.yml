@@ -30,24 +30,73 @@ jobs:
         run: |
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           cl /nologo /std:c++17 /EHsc /O2 /DUNICODE /D_UNICODE endpoint_app.cpp /link winhttp.lib /out:dist\SENTINEL-X-Endpoint-Check.exe
+
+      # Production builds on main are blocked until a real trusted certificate
+      # is configured. Pull-request builds remain unsigned test artifacts only.
+      - name: Sign executable with trusted Authenticode certificate
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        shell: pwsh
+        env:
+          WINDOWS_CODESIGN_CERT_BASE64: ${{ secrets.WINDOWS_CODESIGN_CERT_BASE64 }}
+          WINDOWS_CODESIGN_CERT_PASSWORD: ${{ secrets.WINDOWS_CODESIGN_CERT_PASSWORD }}
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:WINDOWS_CODESIGN_CERT_BASE64) -or
+              [string]::IsNullOrWhiteSpace($env:WINDOWS_CODESIGN_CERT_PASSWORD)) {
+            throw "Release blocked: configure WINDOWS_CODESIGN_CERT_BASE64 and WINDOWS_CODESIGN_CERT_PASSWORD GitHub Actions secrets using a trusted code-signing certificate."
+          }
+
+          $pfxPath = Join-Path $env:RUNNER_TEMP 'sentinel-codesign.pfx'
+          try {
+            $pfxBytes = [Convert]::FromBase64String($env:WINDOWS_CODESIGN_CERT_BASE64)
+            [IO.File]::WriteAllBytes($pfxPath, $pfxBytes)
+
+            $sdkRoot = Join-Path ${env:ProgramFiles(x86)} 'Windows Kits\10\bin'
+            $signtool = Get-ChildItem -Path $sdkRoot -Filter signtool.exe -Recurse |
+              Where-Object { $_.FullName -match '\\x64\\signtool\.exe$' } |
+              Sort-Object FullName -Descending |
+              Select-Object -First 1 -ExpandProperty FullName
+            if (-not $signtool) { throw 'Windows SDK signtool.exe was not found.' }
+
+            & $signtool sign /fd SHA256 /tr 'https://timestamp.digicert.com' /td SHA256 /f $pfxPath /p $env:WINDOWS_CODESIGN_CERT_PASSWORD 'dist\SENTINEL-X-Endpoint-Check.exe'
+            if ($LASTEXITCODE -ne 0) { throw 'Authenticode signing failed.' }
+
+            & $signtool verify /pa /all /v 'dist\SENTINEL-X-Endpoint-Check.exe'
+            if ($LASTEXITCODE -ne 0) { throw 'Authenticode signature verification failed.' }
+
+            $signature = Get-AuthenticodeSignature 'dist\SENTINEL-X-Endpoint-Check.exe'
+            if ($signature.Status -ne 'Valid' -or -not $signature.SignerCertificate) {
+              throw "Windows does not consider the executable signature valid: $($signature.StatusMessage)"
+            }
+            Write-Host "Verified Authenticode publisher: $($signature.SignerCertificate.Subject)"
+          }
+          finally {
+            if (Test-Path $pfxPath) { Remove-Item $pfxPath -Force }
+          }
+
       - name: Add safety and usage note
         shell: pwsh
         run: |
+          $signature = Get-AuthenticodeSignature 'dist\SENTINEL-X-Endpoint-Check.exe'
+          $isSigned = $signature.Status -eq 'Valid' -and $null -ne $signature.SignerCertificate
+          $signatureStatus = if ($isSigned) { "Authenticode signature: VALID" } else { "Authenticode signature: UNSIGNED TEST BUILD (not for distribution)" }
+          $publisher = if ($isSigned) { $signature.SignerCertificate.Subject } else { "Not verified" }
+
           @'
           SENTINEL-X Windows Endpoint Check
-          
+
           1. Extract this ZIP.
           2. Run SENTINEL-X-Endpoint-Check.exe.
           3. Read the privacy notice and type YES only if you consent.
           4. Enter a device label and the access key supplied by the project owner.
-          
-          This unsigned educational companion performs read-only checks of Windows Firewall
+
+          This educational companion performs read-only checks of Windows Firewall
           and Microsoft Defender status. It does not change Windows settings or scan files.
           It sends the chosen label, Windows release, and two check results over HTTPS to
           https://secure-scope-demo.onrender.com.
-          
+
           Source: https://github.com/Kalai-Selvan-J/Sentinel-X/blob/main/endpoint_app.cpp
           '@ | Set-Content -Encoding UTF8 dist\README-WINDOWS.txt
+
           Copy-Item endpoint_app.cpp dist\SENTINEL-X-Endpoint-Check.cpp
           $exeHash = (Get-FileHash dist\SENTINEL-X-Endpoint-Check.exe -Algorithm SHA256).Hash.ToLower()
           @"
@@ -55,22 +104,26 @@ jobs:
           Package type: Windows x64 portable console companion
           Build commit: $env:GITHUB_SHA
           Build run: $env:GITHUB_RUN_NUMBER
+          $signatureStatus
+          Publisher: $publisher
           Included files:
           - SENTINEL-X-Endpoint-Check.exe (compiled application)
           - SENTINEL-X-Endpoint-Check.cpp (reviewable C++ source)
           - README-WINDOWS.txt (quick-start and privacy notes)
           - RELEASE-INFO.txt (this file)
           - SHA256SUMS.txt (executable integrity checksum)
-          
+
           Requirements: Windows 10/11 x64. No installer or administrator rights required.
           Scope: one-time, consent-based, read-only Windows Firewall and Microsoft Defender status check.
           Network: sends the chosen label, Windows release and two check results over HTTPS to
           https://secure-scope-demo.onrender.com after the user enters the demo access key.
-          This is an unsigned educational prototype, not antivirus, EDR or continuous monitoring.
+          This is an educational prototype, not antivirus, EDR or continuous monitoring.
           "@ | Set-Content -Encoding UTF8 dist\RELEASE-INFO.txt
+
           "$exeHash *SENTINEL-X-Endpoint-Check.exe" | Set-Content -Encoding ASCII dist\SHA256SUMS.txt
           New-Item -ItemType Directory -Force -Path downloads | Out-Null
           Compress-Archive -Path dist\* -DestinationPath downloads\SENTINEL-X-Endpoint-Check-Windows-x64.zip -Force
+
           $verify = Join-Path $env:RUNNER_TEMP 'sentinel-package-check'
           Expand-Archive -Path downloads\SENTINEL-X-Endpoint-Check-Windows-x64.zip -DestinationPath $verify -Force
           $required = @('SENTINEL-X-Endpoint-Check.exe','SENTINEL-X-Endpoint-Check.cpp','README-WINDOWS.txt','RELEASE-INFO.txt','SHA256SUMS.txt')
@@ -79,7 +132,12 @@ jobs:
           }
           $actualHash = (Get-FileHash (Join-Path $verify 'SENTINEL-X-Endpoint-Check.exe') -Algorithm SHA256).Hash.ToLower()
           if (-not (Select-String -Path (Join-Path $verify 'SHA256SUMS.txt') -Pattern $actualHash -Quiet)) { throw 'Executable checksum verification failed.' }
-          Write-Host 'Windows ZIP contents and executable SHA-256 verified.'
+
+          if ($env:GITHUB_EVENT_NAME -eq 'push' -and $env:GITHUB_REF -eq 'refs/heads/main') {
+            $releaseSignature = Get-AuthenticodeSignature (Join-Path $verify 'SENTINEL-X-Endpoint-Check.exe')
+            if ($releaseSignature.Status -ne 'Valid') { throw 'Refusing to publish an unsigned or invalidly signed production package.' }
+          }
+          Write-Host 'Windows ZIP contents, checksum and applicable signature policy verified.'
       - name: Upload built ZIP
         uses: actions/upload-artifact@v4
         with:
@@ -97,6 +155,6 @@ jobs:
           git add downloads/SENTINEL-X-Endpoint-Check-Windows-x64.zip
           git diff --cached --quiet
           if ($LASTEXITCODE -ne 0) {
-            git commit -m "Build updated Windows endpoint download"
+            git commit -m "Build signed Windows endpoint download"
             git push
           }

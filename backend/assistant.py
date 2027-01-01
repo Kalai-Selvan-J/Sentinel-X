@@ -69,12 +69,13 @@ def _ai_summary(snapshot, category):
     if not key:
         return None
     model = os.environ.get("OPENAI_MODEL", "gpt-4.1-mini").strip() or "gpt-4.1-mini"
+    aggregate = {key: snapshot[key] for key in ("alerts_total", "open_alerts", "severity_counts", "events_ingested")}
     prompt = (
-        "Write a concise, factual SENTINEL-X workspace email. The input is a "
-        "privacy-minimised snapshot; some incidents may be fictional seeded demo data. "
-        "Never claim a simulated or sample event is real, never infer compromise, and "
-        "recommend human review. Return plain text only. Category: " + category +
-        ". Snapshot JSON: " + json.dumps(snapshot, ensure_ascii=False)
+        "Write a concise, factual SENTINEL-X workspace email. The input contains "
+        "aggregate counts only; workspace entries may include fictional demo data. "
+        "Never claim an event is real or infer compromise. Recommend human review. "
+        "Return plain text only. Category: " + category +
+        ". Aggregate JSON: " + json.dumps(aggregate, ensure_ascii=False)
     )
     payload = json.dumps({
         "model": model,
@@ -123,7 +124,11 @@ def _copy(snapshot, category, user_name):
             "and confirm the source before responding. SENTINEL-X does not automatically block "
             "addresses or take endpoint actions.\n\nSENTINEL-X Assistant"
         )
-    generated = _ai_summary(snapshot, category)
+    try:
+        generated = _ai_summary(snapshot, category)
+    except Exception:
+        # An unavailable model must not prevent a safe local summary from being drafted.
+        generated = None
     if generated:
         body = generated
     return subject, body, ("openai" if generated else "rules")

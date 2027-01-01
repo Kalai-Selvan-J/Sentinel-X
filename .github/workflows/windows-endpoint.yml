@@ -48,6 +48,27 @@ jobs:
           
           Source: https://github.com/Kalai-Selvan-J/Sentinel-X/blob/main/endpoint_app.cpp
           '@ | Set-Content -Encoding UTF8 dist\README-WINDOWS.txt
+          Copy-Item endpoint_app.cpp dist\SENTINEL-X-Endpoint-Check.cpp
+          $exeHash = (Get-FileHash dist\SENTINEL-X-Endpoint-Check.exe -Algorithm SHA256).Hash.ToLower()
+          @"
+          SENTINEL-X Windows Endpoint Check
+          Package type: Windows x64 portable console companion
+          Build commit: $env:GITHUB_SHA
+          Build run: $env:GITHUB_RUN_NUMBER
+          Included files:
+          - SENTINEL-X-Endpoint-Check.exe (compiled application)
+          - SENTINEL-X-Endpoint-Check.cpp (reviewable C++ source)
+          - README-WINDOWS.txt (quick-start and privacy notes)
+          - RELEASE-INFO.txt (this file)
+          - SHA256SUMS.txt (executable integrity checksum)
+          
+          Requirements: Windows 10/11 x64. No installer or administrator rights required.
+          Scope: one-time, consent-based, read-only Windows Firewall and Microsoft Defender status check.
+          Network: sends the chosen label, Windows release and two check results over HTTPS to
+          https://secure-scope-demo.onrender.com after the user enters the demo access key.
+          This is an unsigned educational prototype, not antivirus, EDR or continuous monitoring.
+          "@ | Set-Content -Encoding UTF8 dist\RELEASE-INFO.txt
+          @("SHA256  SENTINEL-X-Endpoint-Check.exe", "$exeHash  SENTINEL-X-Endpoint-Check.exe") | Set-Content -Encoding ASCII dist\SHA256SUMS.txt
           New-Item -ItemType Directory -Force -Path downloads | Out-Null
           Compress-Archive -Path dist\* -DestinationPath downloads\SENTINEL-X-Endpoint-Check-Windows-x64.zip -Force
       - name: Upload built ZIP

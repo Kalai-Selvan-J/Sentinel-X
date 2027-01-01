@@ -163,12 +163,16 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urlparse(self.path).path
+        # Give first-time visitors a public project overview; dashboard pages remain authenticated.
+        if path == "/":
+            self.path = "/showcase.html"
+            path = "/showcase.html"
         if path == "/api/health":
             return self._json(200, {"ok": True, "service": "Secure-Scope", "accounts": "enabled"})
         if path == "/api/auth/session":
             user = self._current_user()
             return self._json(200, {"authenticated": bool(user), "user": user})
-        if path in {"/", "/index.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html"} and not self._current_user():
+        if path in {"/index.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html"} and not self._current_user():
             return self._redirect_to_account()
         if path.startswith("/api/") and not self._authorized():
             return
@@ -201,7 +205,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         # Serve only the intended web pages. Never expose Python source, databases,
         # configuration, or project notes through SimpleHTTPRequestHandler.
-        if path not in {"/", "/index.html", "/account.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html"}:
+        if path not in {"/", "/index.html", "/account.html", "/showcase.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html"}:
             self.send_error(404, "Not found")
             return
         return super().do_GET()

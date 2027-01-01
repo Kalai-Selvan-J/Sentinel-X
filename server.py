@@ -13,7 +13,7 @@ import threading
 import time
 import webbrowser
 
-from backend import engine, storage, auth_store, telemetry
+from backend import engine, storage, auth_store, telemetry, mailer
 
 ROOT = Path(__file__).resolve().parent
 IS_HOSTED = bool(os.environ.get("PORT"))
@@ -25,6 +25,8 @@ MAX_LOGIN_ATTEMPTS = 8
 LOGIN_WINDOW_SECONDS = 900
 _login_attempts = {}
 _login_lock = threading.Lock()
+_password_reset_attempts = {}
+_password_reset_lock = threading.Lock()
 _telemetry_rate = {}
 _telemetry_lock = threading.Lock()
 
@@ -36,8 +38,10 @@ class Handler(SimpleHTTPRequestHandler):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
     def log_message(self, fmt, *args):
-        # Do not log request bodies or account identifiers.
-        print("[http] " + fmt % args)
+        # Do not log request bodies, account identifiers, or password-reset tokens.
+        message = fmt % args
+        message = re.sub(r"(/account\.html)\?reset_token=[^&\s]+", r"\1?[reset-token-redacted]", message)
+        print("[http] " + message)
 
     def _json(self, code, data, extra_headers=None):
         body = json.dumps(data, ensure_ascii=False).encode("utf-8")
@@ -172,7 +176,7 @@ class Handler(SimpleHTTPRequestHandler):
         if path == "/api/auth/session":
             user = self._current_user()
             return self._json(200, {"authenticated": bool(user), "user": user})
-        if path in {"/index.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html"} and not self._current_user():
+        if path in {"/index.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html", "/change-password.html"} and not self._current_user():
             return self._redirect_to_account()
         if path.startswith("/api/") and not self._authorized():
             return
@@ -205,7 +209,7 @@ class Handler(SimpleHTTPRequestHandler):
             return
         # Serve only the intended web pages. Never expose Python source, databases,
         # configuration, or project notes through SimpleHTTPRequestHandler.
-        if path not in {"/", "/index.html", "/account.html", "/showcase.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html"}:
+        if path not in {"/", "/index.html", "/account.html", "/change-password.html", "/showcase.html", "/software-lab.html", "/website-monitor.html", "/command-center.html", "/global-map.html", "/test-site.html"}:
             self.send_error(404, "Not found")
             return
         return super().do_GET()
@@ -265,7 +269,7 @@ class Handler(SimpleHTTPRequestHandler):
                 return self._json(201, result)
             except (ValueError, json.JSONDecodeError) as exc:
                 return self._json(400, {"error": str(exc)})
-        if path in {"/api/auth/register", "/api/auth/login", "/api/auth/logout"}:
+        if path in {"/api/auth/register", "/api/auth/login", "/api/auth/logout", "/api/auth/reset-request", "/api/auth/reset-confirm", "/api/auth/change-password"}:
             if not self._auth_request_allowed():
                 return
             return self._handle_auth(path)
@@ -346,6 +350,52 @@ class Handler(SimpleHTTPRequestHandler):
             if path == "/api/auth/logout":
                 auth_store.delete_session(self._cookie_token())
                 return self._json(200, {"ok": True}, {"Set-Cookie": self._cookie_header("")})
+
+            if path == "/api/auth/reset-request":
+                email = auth_store.normalize_email(payload.get("email", ""))
+                if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 254:
+                    return self._json(400, {"error": "Enter a valid email address."})
+                if not mailer.is_configured():
+                    return self._json(503, {"error": "Password recovery email is not configured yet. Please contact the project administrator."})
+                now = time.monotonic()
+                ip_key = self._client_ip()
+                with _password_reset_lock:
+                    attempts = [stamp for stamp in _password_reset_attempts.get(ip_key, []) if now - stamp < 3600]
+                    if len(attempts) >= 5:
+                        _password_reset_attempts[ip_key] = attempts
+                        return self._json(429, {"error": "Too many recovery requests. Try again later."})
+                    attempts.append(now)
+                    _password_reset_attempts[ip_key] = attempts
+                request = auth_store.create_password_reset(email)
+                if request:
+                    mailer.send_password_reset(request["user"]["email"], request["user"]["name"], request["token"])
+                return self._json(200, {"ok": True, "message": "If an account exists for that address, a password reset link has been sent. Check your inbox and spam folder."})
+
+            if path == "/api/auth/reset-confirm":
+                token = payload.get("token", "")
+                password = payload.get("password", "")
+                if not isinstance(password, str) or len(password) < 12 or len(password.encode("utf-8")) > 512:
+                    return self._json(400, {"error": "Use a new password with at least 12 characters."})
+                if not auth_store.reset_password(token, password):
+                    return self._json(400, {"error": "This reset link is invalid or has expired. Request a new one."})
+                return self._json(200, {"ok": True, "message": "Password updated. Sign in with your new password."})
+
+            if path == "/api/auth/change-password":
+                user = self._current_user()
+                if not user:
+                    return self._json(401, {"error": "Sign in again before changing your password."})
+                current_password = payload.get("current_password", "")
+                new_password = payload.get("new_password", "")
+                if not isinstance(current_password, str) or not isinstance(new_password, str):
+                    return self._json(400, {"error": "Enter your current password and a new password."})
+                if len(new_password) < 12 or len(new_password.encode("utf-8")) > 512:
+                    return self._json(400, {"error": "Use a new password with at least 12 characters."})
+                if not auth_store.change_password(user["id"], current_password, new_password):
+                    return self._json(400, {"error": "Your current password is incorrect."})
+                token, expires = auth_store.create_session(user["id"])
+                return self._json(200, {"ok": True, "message": "Password changed. Other sessions have been signed out."},
+                                  {"Set-Cookie": self._cookie_header(token, expires)})
+
             email = auth_store.normalize_email(payload.get("email", ""))
             if not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email) or len(email) > 254:
                 return self._json(400, {"error": "Enter a valid email address."})

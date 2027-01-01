@@ -62,6 +62,13 @@ def initialize():
             created_at TEXT NOT NULL
         )""")
         _execute(db, "CREATE INDEX IF NOT EXISTS sessions_expiry_idx ON sessions(expires_at)")
+        _execute(db, """CREATE TABLE IF NOT EXISTS password_resets (
+            token_hash TEXT PRIMARY KEY,
+            user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+            expires_at TEXT NOT NULL,
+            created_at TEXT NOT NULL
+        )""")
+        _execute(db, "CREATE INDEX IF NOT EXISTS password_resets_expiry_idx ON password_resets(expires_at)")
 
 
 def normalize_email(email):
@@ -137,3 +144,60 @@ def delete_session(token):
     with _connect() as db:
         _execute(db, "DELETE FROM sessions WHERE token_hash=?", (token_hash,))
 
+
+
+
+def create_password_reset(email):
+    """Create a short-lived, single-use reset token; return it only to the mail sender."""
+    normalized = normalize_email(email)
+    with _connect() as db:
+        user = _execute(db, "SELECT id,name,email FROM users WHERE email=?", (normalized,)).fetchone()
+        if user is None:
+            return None
+        now = _now()
+        _execute(db, "DELETE FROM password_resets WHERE user_id=? OR expires_at < ?",
+                 (user["id"], _stamp(now)))
+        token = secrets.token_urlsafe(32)
+        token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
+        expires = now + timedelta(minutes=30)
+        _execute(db, "INSERT INTO password_resets(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)",
+                 (token_hash, user["id"], _stamp(expires), _stamp(now)))
+    return {"token": token, "user": {"id": user["id"], "name": user["name"], "email": user["email"]}}
+
+
+def reset_password(token, new_password):
+    """Consume a valid reset token, change the password, and revoke every session."""
+    if not isinstance(token, str) or not token or len(token) > 256:
+        return False
+    token_hash = hashlib.sha256(token.encode("ascii", "ignore")).hexdigest()
+    salt, password_hash, iterations = hash_password(new_password)
+    now = _stamp(_now())
+    with _connect() as db:
+        row = _execute(db, "SELECT user_id,expires_at FROM password_resets WHERE token_hash=?",
+                        (token_hash,)).fetchone()
+        if row is None or row["expires_at"] <= now:
+            _execute(db, "DELETE FROM password_resets WHERE token_hash=?", (token_hash,))
+            return False
+        _execute(db, "UPDATE users SET salt=?,password_hash=?,iterations=? WHERE id=?",
+                 (salt, password_hash, iterations, row["user_id"]))
+        _execute(db, "DELETE FROM password_resets WHERE user_id=?", (row["user_id"],))
+        _execute(db, "DELETE FROM sessions WHERE user_id=?", (row["user_id"],))
+    return True
+
+
+def change_password(user_id, current_password, new_password):
+    """Verify the current password, update it, and revoke all existing sessions."""
+    with _connect() as db:
+        user = _execute(db, "SELECT id,email,salt,password_hash,iterations FROM users WHERE id=?",
+                        (user_id,)).fetchone()
+        if user is None:
+            return False
+        _, candidate, _ = hash_password(current_password, user["salt"], int(user["iterations"]))
+        if not hmac.compare_digest(candidate, user["password_hash"]):
+            return False
+        salt, password_hash, iterations = hash_password(new_password)
+        _execute(db, "UPDATE users SET salt=?,password_hash=?,iterations=? WHERE id=?",
+                 (salt, password_hash, iterations, user_id))
+        _execute(db, "DELETE FROM sessions WHERE user_id=?", (user_id,))
+        _execute(db, "DELETE FROM password_resets WHERE user_id=?", (user_id,))
+    return True
